@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {gate,seed,sets,boardFor,given,valueAt,digitCounts,peers,fresh,hydrate,canPlace,select,place,returnToGarden} from './dist/puzzles.mjs';
+import {cueForMove} from './dist/sound.mjs';
 import {selection,tapCell,tapDigit} from './dist/selection.mjs';
 
 const numbers=[1,2,3,4,5,6,7,8,9];
@@ -107,4 +108,17 @@ test('completed digits count visible givens and placements, not hidden or wrong 
   assert.equal(hydrate(JSON.stringify(s)).mode,'pond');
   assert.equal(digitCounts(hydrate(JSON.stringify(s)))[five],9);
   assert.ok(digitCounts(fresh())[five]<9);
+});
+
+test('each meaningful audio outcome picks one cue, and no-op selections stay quiet',()=>{
+  for(const move of ['target','focus','locked','unlocked']){
+    assert.equal(cueForMove(move,true),'tap');
+    assert.equal(cueForMove(move,false),null);
+  }
+  assert.equal(cueForMove('wrong',false),'tap');
+  assert.equal(cueForMove('placed',false),'place');
+  assert.equal(cueForMove('descend'),'descend');
+  assert.equal(cueForMove('pond-complete'),'resolve');
+  assert.equal(cueForMove('garden-complete'),'resolve');
+  assert.equal(cueForMove('idle'),null);
 });

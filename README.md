@@ -27,3 +27,7 @@ A single square illustration is sampled in a fixed 9 × 9 grid. Only visible, va
 ## Material playtest
 
 The garden uses an original SVG sand texture and CSS surfaces, not a flattened mockup. The digit buttons and accessible pebble controls remain independent of the background. Dividers are shadows rather than layout gaps so the fixed nine-by-nine artwork sampling never drifts. Decorative stones are removed on short screens before sacrificing board space. The text-free treatment applies to the play screen; the restart confirmation retains its wording.
+
+## Touch cues
+
+When sound is enabled, a changed selection, a control activation, or a transient incorrect entry plays one quiet dry tap; repeated taps with no result stay quiet. Correct placement and completion use the existing distinct cues, with no double sound. The new tap is synthesized while field recordings and recorded percussion are auditioned separately.

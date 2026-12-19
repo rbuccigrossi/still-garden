@@ -1,6 +1,6 @@
 import {gate,given,valueAt,digitCounts,fresh,hydrate,complete,isGateLocked,returnToGarden,peers} from './puzzles.mjs';
 import {selection,tapCell,tapDigit,clearSelection} from './selection.mjs';
-import {enableSound,muteSound,pluck} from './sound.mjs';
+import {enableSound,muteSound,pluck,cueForMove,touchTick} from './sound.mjs';
 
 const $=id=>document.getElementById(id), board=$('board'), pad=$('keypad');
 const key='still-garden-journey-v1';
@@ -53,22 +53,29 @@ function render(){
     b.setAttribute('aria-pressed',String(input.digit===digit));
   });
 }
+const selectionStamp=()=>[state.selected,input.digit,input.target].join(':');
+const tapCue=()=>{if(sound)touchTick();};
 function pick(i){
   clearTimeout(clearMiss);miss=null;
-  const n=input.digit, move=tapCell(state,input,i);
-  apply(move,n);
+  const before=selectionStamp(), n=input.digit, move=tapCell(state,input,i);
+  apply(move,n,before!==selectionStamp());
   focus(state.selected);
 }
 function write(n){
   clearTimeout(clearMiss);miss=null;
-  const move=tapDigit(state,input,n);
-  apply(move,n);
+  const before=selectionStamp(), move=tapDigit(state,input,n);
+  apply(move,n,before!==selectionStamp());
   if(['wrong','placed','pond-complete','garden-complete'].includes(move))focus(state.selected);
 }
-function apply(move,n){
+function apply(move,n,changed){
   if(move==='idle'){render();return;}
+  if(sound){
+    const cue=cueForMove(move,changed);
+    if(cue==='tap')touchTick();
+    if(cue==='descend')pluck(5,'pond',true);
+    if(cue==='place'||cue==='resolve')pluck(n,state.mode,cue==='resolve');
+  }
   if(move==='descend'){
-    if(sound)pluck(5,'pond',true);
     status('The Quiet Pond. Your starting five is in the first square.');
   }
   if(move==='locked')status(`Number ${input.digit} selected.`);
@@ -78,7 +85,6 @@ function apply(move,n){
     status('That number did not stay.');
     clearMiss=setTimeout(()=>{miss=null;render();},370);return;
   }
-  if(sound&&['placed','pond-complete','garden-complete'].includes(move))pluck(n,state.mode,move.endsWith('complete'));
   if(move==='pond-complete'||move==='garden-complete')clearSelection(input);
   save();render();
   if(move==='pond-complete'){
@@ -91,19 +97,20 @@ board.addEventListener('keydown',e=>{
   if(!e.target.matches('.cell')) return;
   const i=+e.target.dataset.index, row=Math.floor(i/9), col=i%9;
   const next={ArrowUp:row?i-9:i,ArrowDown:row<8?i+9:i,ArrowLeft:col?i-1:i,ArrowRight:col<8?i+1:i}[e.key];
-  if(next!==undefined){e.preventDefault();miss=null;state.selected=next;render();focus(next);save();}
-  if(e.key==='Escape'){e.preventDefault();clearSelection(input);render();status('Selection cleared.');}
+  if(next!==undefined){e.preventDefault();if(next!==state.selected)tapCue();miss=null;state.selected=next;render();focus(next);save();}
+  if(e.key==='Escape'){e.preventDefault();if(input.digit!==null||input.target!==null)tapCue();clearSelection(input);render();status('Selection cleared.');}
   if(/^[1-9]$/.test(e.key)){e.preventDefault();write(+e.key);}
 });
 $('sound').addEventListener('click',async()=>{
   if(toggling) return;toggling=true;
-  if(sound){muteSound();sound=false;}else{sound=await enableSound();if(sound)pluck(5,state.mode);}
+  if(sound){touchTick();muteSound();sound=false;}else{sound=await enableSound();tapCue();}
   $('sound').setAttribute('aria-pressed',String(sound));
   toggling=false;
 });
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&sound)muteSound();else if(sound)enableSound();});
-$('restart').addEventListener('click',()=>{const d=$('confirmation');if(!d.open){d.returnValue='stay';d.showModal();}});
+$('restart').addEventListener('click',()=>{const d=$('confirmation');if(!d.open){d.returnValue='stay';d.showModal();tapCue();}});
 $('confirmation').addEventListener('close',e=>{
+  tapCue();
   if(e.target.returnValue!=='reset')return;
   clearTimeout(pending);clearTimeout(clearMiss);miss=null;clearSelection(input);state=fresh();save();render();focus(gate);status('A new journey begins at the outer garden.');
 });

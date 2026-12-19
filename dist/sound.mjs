@@ -32,3 +32,30 @@ export function pluck(digit,depth='garden',resolve=false) {
     o.connect(a).connect(bus);o.start(start);o.stop(start+1.12);
   }
 }
+
+// Classify outcomes rather than physical events: a single gesture plays at most one cue.
+export function cueForMove(move, changed = true) {
+  if (move === 'descend') return 'descend';
+  if (move === 'pond-complete' || move === 'garden-complete') return 'resolve';
+  if (move === 'placed') return 'place';
+  if (move === 'wrong') return 'tap';
+  if (changed && ['focus', 'target', 'locked', 'unlocked'].includes(move)) return 'tap';
+  return null;
+}
+
+export function touchTick() {
+  if (!ctx || ctx.state !== 'running') return;
+  const start = ctx.currentTime;
+  // A quiet, dry temporary tap. Keep it separate from the existing placement voice.
+  for (const [frequency, peak, end] of [[565, .028, .063], [1080, .008, .041]]) {
+    const oscillator = ctx.createOscillator();
+    const envelope = ctx.createGain();
+    oscillator.frequency.value = frequency;
+    envelope.gain.setValueAtTime(.0001, start);
+    envelope.gain.exponentialRampToValueAtTime(peak, start + .005);
+    envelope.gain.exponentialRampToValueAtTime(.0001, start + end);
+    oscillator.connect(envelope).connect(bus);
+    oscillator.start(start);
+    oscillator.stop(start + end + .002);
+  }
+}
