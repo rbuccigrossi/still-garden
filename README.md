@@ -19,3 +19,7 @@ A new journey uses the harder set (40 empty squares in the outer board after ret
 The regular play screen has no visible directions, quotes or counters. Sound and restart are compact icon buttons with accessible names. Portrait uses a horizontal keypad; short landscape uses a vertical rail and lets the board fill the available height. Titles and selection feedback cannot move the board.
 
 A keypad digit dims when all nine instances are visible on the current board. It remains a selection/highlighting control, not a disabled button.
+
+## Tile artwork playtest
+
+A single square illustration is sampled in a fixed 9 × 9 grid. Only visible, valid digits reveal a slice; givens, correct entries, and the returned gate clue use the same treatment. The highlight is drawn over the image rather than replacing it. Both boards share this trial illustration so the reveal can be tested on the whole two-board loop. Per-level artwork and the collection are not implemented. Puzzle IDs, saved progress, and the solving rules are unchanged.

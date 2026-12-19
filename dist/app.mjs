@@ -1,4 +1,4 @@
-import {gate,seed,boardFor,given,valueAt,digitCounts,fresh,hydrate,complete,isGateLocked,returnToGarden,peers} from './puzzles.mjs';
+import {gate,given,valueAt,digitCounts,fresh,hydrate,complete,isGateLocked,returnToGarden,peers} from './puzzles.mjs';
 import {selection,tapCell,tapDigit,clearSelection} from './selection.mjs';
 import {enableSound,muteSound,pluck} from './sound.mjs';
 
@@ -9,6 +9,9 @@ let sound=false, pending, miss=null, clearMiss=0, toggling=false;
 const cells=[], digits=[], input=selection();
 for(let i=0;i<81;i++){
   const b=document.createElement('button');b.type='button';b.className='cell';b.dataset.index=i;
+  // Nine equal repeats position the same image continuously across the whole board.
+  b.style.setProperty('--art-x', (i % 9) * 12.5 + '%');
+  b.style.setProperty('--art-y', Math.floor(i / 9) * 12.5 + '%');
   b.append(document.createElement('span'));b.addEventListener('click',()=>pick(i));
   board.append(b);cells.push(b);
 }
@@ -23,12 +26,9 @@ function render(){
   const choosing=input.digit!==null;
   $('heading').textContent=isPond?'Quiet Pond':'Still Garden';
   board.setAttribute('aria-label',isPond?'Quiet Pond Sudoku board':'Still Garden Sudoku board');
-  const p=Object.keys(state[mode]).length/boardFor(state).blanks.length;
-  const landscape=document.querySelector('.scene');
-  landscape.style.setProperty('--reveal',String((isPond?.35:.51)+(resumed&&!isPond?.16:0)+.32*p));
-  landscape.style.setProperty('--growth',String((isPond?.13:.36)+(resumed&&!isPond?.18:0)+.43*p));
-  landscape.style.setProperty('--birds',String(finished?1:Math.max(0,p-.28)*.9));
-  landscape.classList.toggle('pond',isPond);
+  const solved=finished||complete(state,mode);
+  board.classList.toggle('solved',solved);
+  document.querySelector('.scene').classList.toggle('pond',isPond);
   cells.forEach((b,i)=>{
     const gateway=!isPond&&i===gate&&locked;
     const started=given(state,i)||(!isPond&&i===gate&&resumed);
@@ -37,7 +37,8 @@ function render(){
     const active=input.target===i||(!isPond&&i===gate&&selectedNow);
     const match=choosing&&n===input.digit;
     const wrong=miss?.index===i&&miss.mode===mode;
-    b.className=['cell',gateway?'gateway':'',started?'given':'',(isPond&&i===seed)||(!isPond&&i===gate&&resumed)?'seed':'',active?'selected':'',match?'number-match':'',!started&&n?'placed':'',!locked&&input.target!==null&&peers(i,input.target)?'peer':'',wrong?'wrong':''].filter(Boolean).join(' ');
+    // A wrong digit is temporary feedback, not a placement or an art reveal.
+    b.className=['cell',gateway?'gateway':'',n?'filled':'',active?'selected':'',match?'number-match':'',!locked&&input.target!==null&&peers(i,input.target)?'peer':'',wrong?'wrong':''].filter(Boolean).join(' ');
     b.firstElementChild.textContent=gateway?'◆':wrong?miss.n:(n||'');
     b.tabIndex=i===selected?0:-1;
     const index='Row '+(Math.floor(i/9)+1)+', column '+(i%9+1);
@@ -45,7 +46,6 @@ function render(){
     b.setAttribute('aria-pressed',String(active||match));
   });
   const counts=digitCounts(state);
-  const solved=finished||complete(state,mode);
   digits.forEach((b,i)=>{
     const digit=i+1, placed=counts[digit]===9;
     b.classList.toggle('number-complete',placed);
