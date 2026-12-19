@@ -194,12 +194,20 @@ dialog button.primary{background:#365747;color:#fff7e9;border-color:#365747}
   transition:opacity .6s ease,visibility 0s linear .6s;
 }
 .journey-card.visible{opacity:1;visibility:visible;pointer-events:auto;transition-delay:0s}
-/* Let the final tile's own artwork settle before dissolving into the print. */
+/* An explicit opacity animation doesn't depend on a preceding browser paint.
+   Backwards fill keeps the completed board visible during the short hold. */
+@keyframes reveal-artwork{from{opacity:0}to{opacity:1}}
 .journey-card.visible.art-reveal{
-  transition:opacity 1.25s ease-in-out .42s,visibility 0s;
+  transition:none;
+  animation:reveal-artwork 1.25s ease-in-out .42s both;
 }
 @media(prefers-reduced-motion:reduce){
-  .journey-card,.journey-card.visible.art-reveal{transition:none}
+  .journey-card{transition:none}
+  /* Keep a brief dissolve without moving or scaling anything. */
+  .journey-card.visible.art-reveal{
+    animation-duration:.32s!important;
+    animation-delay:0s;
+  }
 }
 .journey-card [hidden]{display:none!important}
 .journey-intro,.journey-next{
