@@ -184,7 +184,7 @@ dialog button.primary{background:#365747;color:#fff7e9;border-color:#365747}
 .sound-credits ul{padding-left:1.4em}
 .sound-credits p{margin-bottom:.25em}
 
-/* The same layer holds the start card, each threshold quote, and the uncut artwork. */
+/* The same layer holds the start card, quotes, uncut artwork, and farewell. */
 .journey-card{
   position:absolute;inset:0;z-index:10;
   display:grid;place-items:center;
@@ -224,6 +224,10 @@ dialog button.primary{background:#365747;color:#fff7e9;border-color:#365747}
 .journey-next:focus-visible{outline:2px solid #d8d7a7;outline-offset:-6px}
 .journey-intro button:focus-visible{outline-color:#e2d5a8}
 .journey-quote{max-width:24ch;font:400 clamp(1.75rem,min(6.4vw,10dvh),4rem)/1.23 var(--serif);text-wrap:balance}
+@keyframes settle-farewell{from{opacity:0}to{opacity:1}}
+.journey-card[data-kind="farewell"] .journey-farewell{animation:settle-farewell .8s ease-out both}
+.journey-farewell .journey-quote{max-width:32ch;font-size:clamp(1.4rem,min(5.8vw,9dvh),3.25rem)}
+#farewell-message{max-width:38ch;color:#f0e0c4;font:400 clamp(1rem,3.6dvh,1.3rem)/1.45 var(--serif)}
 .journey-mark{font-size:1.32rem;line-height:1;color:#dbd9ad;margin-top:.45em}
 .journey-next picture{display:contents}
 .journey-art{
