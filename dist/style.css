@@ -176,3 +176,9 @@ dialog button.primary{background:#365747;color:#fff7e9;border-color:#365747}
   .number{font-size:clamp(15px,5.5dvh,29px)}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+.sound-credits{font-size:.85rem;color:#465c48;margin:4px 0}
+.sound-credits summary{cursor:pointer;padding:6px 0}
+.sound-credits a{color:#315740}
+.sound-credits ul{padding-left:1.4em}
+.sound-credits p{margin-bottom:.25em}

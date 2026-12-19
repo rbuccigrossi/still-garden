@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {gate,seed,sets,boardFor,given,valueAt,digitCounts,peers,fresh,hydrate,canPlace,select,place,returnToGarden} from './dist/puzzles.mjs';
-import {cueForMove,normalizeMix,setSoundMix} from './dist/sound.mjs';
+import {cueForMove,normalizeMix,setSoundMix,enableSound,muteSound,setSoundScene,playPlacement} from './dist/sound.mjs';
 import {selection,tapCell,tapDigit} from './dist/selection.mjs';
 
 const numbers=[1,2,3,4,5,6,7,8,9];
@@ -129,4 +129,49 @@ test('volume settings load independently, allow zero and reject invalid stored d
   assert.deepEqual(normalizeMix({ambience:-5,effects:Infinity}),{ambience:0,effects:75});
   assert.deepEqual(normalizeMix({ambience:'30',effects:0}),{ambience:70,effects:0});
   assert.doesNotThrow(()=>setSoundMix({ambience:14,effects:0}));
+});
+
+test('recorded ambience is opt-in, stale tracks never start, and placements use the decoded hit',async()=>{
+  const loads=[],starts=[],gains=[];
+  const param=()=>({value:0,setTargetAtTime(n){this.value=n;},setValueAtTime(n){this.value=n;},linearRampToValueAtTime(n){this.value=n;},cancelAndHoldAtTime(){}});
+  const node=()=>({connect(x){return x;},disconnect(){}});
+  const originalFetch=globalThis.fetch;
+  globalThis.window={AudioContext:class{
+    constructor(){this.currentTime=1;this.state='running';this.destination=node();}
+    async resume(){}
+    createGain(){const gain=param();gains.push(gain);return {...node(),gain};}
+    createBufferSource(){return {...node(),start(){starts.push(this.buffer);},stop(){this.onended?.();}};}
+    async decodeAudioData(buffer){return buffer;}
+  }};
+  globalThis.fetch=(url,{signal}={})=>new Promise(resolve=>loads.push({file:url.pathname.split('/').at(-1),signal,resolve}));
+  const flush=()=>new Promise(resolve=>setImmediate(resolve));
+  const finish=load=>load.resolve({ok:true,arrayBuffer:async()=>load.file});
+  try {
+    setSoundMix({ambience:70,effects:75});
+    setSoundScene('garden');
+    assert.equal(loads.length,0);
+    assert.ok(await enableSound('garden'));
+    const firstWind=loads.find(x=>x.file==='garden-wind.mp3');
+    setSoundScene('pond');
+    const firstPond=loads.find(x=>x.file==='pond-brook.mp3');
+    assert.equal(firstWind.signal.aborted,true);
+    finish(firstWind);finish(firstPond);
+    loads.filter(x=>x.file.endsWith('.wav')).forEach(finish);
+    await flush();
+    assert.deepEqual(starts,['pond-brook.mp3']);
+    playPlacement(7,'pond');
+    assert.deepEqual(starts,['pond-brook.mp3','nagado-a.wav']);
+    muteSound();
+    assert.equal(gains[0].value,0);
+    await enableSound('pond');
+    assert.equal(loads.filter(x=>x.file==='pond-brook.mp3').length,1);
+    setSoundScene('garden');
+    finish(loads.at(-1));
+    await flush();
+    assert.deepEqual(starts,['pond-brook.mp3','nagado-a.wav','garden-wind.mp3']);
+  } finally {
+    muteSound();
+    globalThis.fetch=originalFetch;
+    delete globalThis.window;
+  }
 });

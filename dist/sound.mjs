@@ -1,4 +1,8 @@
-let ctx, bus, rain, waterFilter, waterGain, effectsGain;
+let ctx, bus, ambienceGain, effectsGain;
+let enabled = false, scene = 'garden', activeBed = null, bedRequest = null, failedBed = null;
+let strikes = [], strikesLoading = null, strikeIndex = 0;
+const bedFiles = { garden: 'garden-wind.mp3', pond: 'pond-brook.mp3' };
+const strikeFiles = ['nagado-a.wav', 'nagado-b.wav'];
 export const defaultMix = Object.freeze({ ambience: 70, effects: 75 });
 let mix = defaultMix;
 
@@ -14,30 +18,127 @@ export function normalizeMix(values) {
 
 export function setSoundMix(values) {
   mix = normalizeMix(values);
-  if (ctx && waterGain && effectsGain) {
-    // Normalize to the previous playtest's mix at the default slider settings.
-    waterGain.gain.setTargetAtTime(.16 * mix.ambience / defaultMix.ambience, ctx.currentTime, .025);
+  if (ctx && ambienceGain && effectsGain) {
+    ambienceGain.gain.setTargetAtTime(.57 * mix.ambience / defaultMix.ambience, ctx.currentTime, .025);
     effectsGain.gain.setTargetAtTime(mix.effects / defaultMix.effects, ctx.currentTime, .025);
+    if (mix.ambience > 0) requestBed();
+    else cancelBedRequest();
+    if (enabled && mix.effects > 0) loadStrikes();
   }
 }
-export async function enableSound() {
-  try {
-    if(!ctx) {
-      const Audio=window.AudioContext||window.webkitAudioContext;
-      if(!Audio) return false;
-      ctx=new Audio();bus=ctx.createGain();bus.gain.value=0;bus.connect(ctx.destination);
-      const length=ctx.sampleRate*4, buffer=ctx.createBuffer(1,length,ctx.sampleRate), d=buffer.getChannelData(0);
-      let last=0; for(let i=0;i<length;i++){last=(last+Math.random()*.04-.02)/1.018;d[i]=last*2.5;}
-      rain=ctx.createBufferSource();rain.buffer=buffer;rain.loop=true;
-      waterFilter=ctx.createBiquadFilter();waterFilter.type='lowpass';waterFilter.frequency.value=410;
-      waterGain=ctx.createGain();waterGain.gain.value=.16 * mix.ambience / defaultMix.ambience;
-      effectsGain=ctx.createGain();effectsGain.gain.value=mix.effects / defaultMix.effects;effectsGain.connect(bus);
-      rain.connect(waterFilter).connect(waterGain).connect(bus);rain.start();
+
+async function decode(file, signal) {
+  const response = await fetch(new URL('./audio/' + file, import.meta.url), { signal });
+  if (!response.ok) throw new Error('Audio unavailable');
+  return ctx.decodeAudioData(await response.arrayBuffer());
+}
+
+function cancelBedRequest() {
+  bedRequest?.controller.abort();
+  bedRequest = null;
+}
+
+// Keep the old bed only while the next scene loads and fades in. Never keep two
+// decoded recordings cached or let a late download switch us back to an old scene.
+function requestBed() {
+  if (!enabled || mix.ambience === 0 || activeBed?.scene === scene ||
+      bedRequest?.scene === scene || failedBed === scene) return;
+  cancelBedRequest();
+  const ticket = { scene, controller: new AbortController() };
+  bedRequest = ticket;
+  decode(bedFiles[scene], ticket.controller.signal).then(buffer => {
+    if (bedRequest !== ticket || !enabled || scene !== ticket.scene) return;
+    const source = ctx.createBufferSource();
+    const fade = ctx.createGain();
+    const now = ctx.currentTime;
+    source.buffer = buffer;
+    source.loop = true;
+    fade.gain.setValueAtTime(0, now);
+    fade.gain.linearRampToValueAtTime(1, now + .55);
+    source.connect(fade).connect(ambienceGain);
+    source.onended = () => { source.disconnect(); fade.disconnect(); };
+    source.start(now);
+    if (activeBed) {
+      const old = activeBed;
+      if (typeof old.fade.gain.cancelAndHoldAtTime === 'function') old.fade.gain.cancelAndHoldAtTime(now);
+      else {
+        const level = old.fade.gain.value;
+        old.fade.gain.cancelScheduledValues(now);
+        old.fade.gain.setValueAtTime(level, now);
+      }
+      old.fade.gain.linearRampToValueAtTime(0, now + .55);
+      old.source.stop(now + .56);
     }
-    await ctx.resume();bus.gain.setTargetAtTime(.8,ctx.currentTime,.21);return ctx.state==='running';
+    activeBed = { scene, source, fade };
+  }).catch(() => {
+    if (bedRequest === ticket) failedBed = ticket.scene;
+  }).finally(() => {
+    if (bedRequest === ticket) bedRequest = null;
+  });
+}
+
+export function setSoundScene(depth) {
+  const next = depth === 'pond' ? 'pond' : 'garden';
+  if (next === scene) return;
+  scene = next;
+  failedBed = null;
+  cancelBedRequest();
+  requestBed();
+}
+
+function loadStrikes() {
+  if (strikesLoading || strikes.length) return;
+  strikesLoading = Promise.allSettled(strikeFiles.map(file => decode(file))).then(results => {
+    strikes = results.filter(result => result.status === 'fulfilled').map(result => result.value);
+  }).finally(() => { strikesLoading = null; });
+}
+
+export async function enableSound(depth = scene) {
+  try {
+    if (!ctx) {
+      const Audio = window.AudioContext || window.webkitAudioContext;
+      if (!Audio) return false;
+      ctx = new Audio();
+      bus = ctx.createGain();
+      ambienceGain = ctx.createGain();
+      effectsGain = ctx.createGain();
+      bus.gain.value = 0;
+      ambienceGain.gain.value = .57 * mix.ambience / defaultMix.ambience;
+      effectsGain.gain.value = mix.effects / defaultMix.effects;
+      ambienceGain.connect(bus);
+      effectsGain.connect(bus);
+      bus.connect(ctx.destination);
+    }
+    await ctx.resume();
+    if (ctx.state !== 'running') return false;
+    enabled = true;
+    bus.gain.setTargetAtTime(.8, ctx.currentTime, .12);
+    failedBed = null;
+    setSoundScene(depth);
+    requestBed();
+    if (mix.effects > 0) loadStrikes();
+    return true;
   } catch { return false; }
 }
-export function muteSound() { if(ctx && bus) bus.gain.setTargetAtTime(0,ctx.currentTime,.08); }
+
+export function muteSound() {
+  enabled = false;
+  cancelBedRequest();
+  if (ctx && bus) bus.gain.setTargetAtTime(0, ctx.currentTime, .05);
+}
+
+export function playPlacement(digit, depth) {
+  if (!enabled || !ctx || ctx.state !== 'running') return;
+  // An optional recording must never delay input or remove the fallback cue.
+  if (!strikes.length) {
+    pluck(digit, depth);
+    return;
+  }
+  const source = ctx.createBufferSource();
+  source.buffer = strikes[strikeIndex++ % strikes.length];
+  source.connect(effectsGain);
+  source.start();
+}
 export function pluck(digit,depth='garden',resolve=false) {
   if(!ctx||ctx.state!=='running') return;
   const scale=[0,2,5,7,9], base=depth==='pond'?261.63:220, f=base*2**(scale[(digit-1)%5]/12);

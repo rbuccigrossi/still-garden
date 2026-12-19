@@ -1,6 +1,6 @@
 import {gate,given,valueAt,digitCounts,fresh,hydrate,complete,isGateLocked,returnToGarden,peers} from './puzzles.mjs';
 import {selection,tapCell,tapDigit,clearSelection} from './selection.mjs';
-import {enableSound,muteSound,pluck,cueForMove,touchTick,normalizeMix,setSoundMix} from './sound.mjs';
+import {enableSound,muteSound,pluck,cueForMove,touchTick,normalizeMix,setSoundMix,setSoundScene,playPlacement} from './sound.mjs';
 
 const $=id=>document.getElementById(id), board=$('board'), pad=$('keypad');
 const key='still-garden-journey-v1';
@@ -25,6 +25,7 @@ function render(){
   const {mode,selected,resumed,finished}=state, isPond=mode==='pond', locked=isGateLocked(state);
   const choosing=input.digit!==null;
   $('heading').textContent=isPond?'Quiet Pond':'Still Garden';
+  setSoundScene(mode);
   board.setAttribute('aria-label',isPond?'Quiet Pond Sudoku board':'Still Garden Sudoku board');
   const solved=finished||complete(state,mode);
   board.classList.toggle('solved',solved);
@@ -73,7 +74,8 @@ function apply(move,n,changed){
     const cue=cueForMove(move,changed);
     if(cue==='tap')touchTick();
     if(cue==='descend')pluck(5,'pond',true);
-    if(cue==='place'||cue==='resolve')pluck(n,state.mode,cue==='resolve');
+    if(cue==='place')playPlacement(n,state.mode);
+    if(cue==='resolve')pluck(n,state.mode,true);
   }
   if(move==='descend'){
     status('The Quiet Pond. Your starting five is in the first square.');
@@ -103,11 +105,11 @@ board.addEventListener('keydown',e=>{
 });
 $('sound').addEventListener('click',async()=>{
   if(toggling) return;toggling=true;
-  if(sound){touchTick();muteSound();sound=false;}else{sound=await enableSound();tapCue();}
+  if(sound){touchTick();muteSound();sound=false;}else{sound=await enableSound(state.mode);tapCue();}
   $('sound').setAttribute('aria-pressed',String(sound));
   toggling=false;
 });
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&sound)muteSound();else if(sound)enableSound();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&sound)muteSound();else if(sound)enableSound(state.mode);});
 // Store the mix separately so starting a new puzzle never resets it.
 const mixKey='still-garden-sound-mix-v1';
 let mix=normalizeMix();
