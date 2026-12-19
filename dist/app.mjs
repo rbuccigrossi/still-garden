@@ -1,5 +1,5 @@
-import {doorAt,doorReturned,entryDoor,given,valueAt,digitCounts,fresh,hydrate,complete,isGateLocked,returnToGarden,peers} from './puzzles.mjs?v=rain';
-import {selection,tapCell,tapDigit,clearSelection} from './selection.mjs?v=rain';
+import {doorAt,doorReturned,entryDoor,given,valueAt,digitCounts,fresh,hydrate,complete,isGateLocked,returnToGarden,peers} from './puzzles.mjs?v=wander';
+import {selection,tapCell,tapDigit,clearSelection} from './selection.mjs?v=wander';
 import {enableSound,muteSound,cueForMove,touchTick,normalizeMix,setSoundMix,setSoundScene,playPlacement,setCeremony,ringJourney} from './sound.mjs?v=rain';
 
 const $=id=>document.getElementById(id), board=$('board'), pad=$('keypad');
@@ -24,7 +24,9 @@ const status=message=>{$('status').textContent=message;};
 const scenes={
   garden:{title:'Still Garden',quote:'“You do not have to earn this moment. It is already yours.”'},
   pond:{title:'Quiet Pond',quote:'“There is a world in the pause between one thing and the next.”'},
-  rain:{title:'Night Rain',quote:'“Even in the dark, the rain finds somewhere to fall.”'}
+  rain:{title:'Night Rain',quote:'“Even in the dark, the rain finds somewhere to fall.”'},
+  snow:{title:'Evening Snow',quote:'“In the quiet, there is room for what is already here.”'},
+  geese:{title:'Returning Geese',quote:'“There is more than one way to come home.”'}
 };
 const cardEl=$('journey-card'), intro=$('journey-intro'), next=$('journey-next');
 const quote=$('journey-quote'), picture=$('journey-art'), farewell=$('journey-farewell');
@@ -45,6 +47,18 @@ const artworkByScene={
     standard:'karasaki-full.webp', desktop:'karasaki-full.webp',
     alt:'Night rain falls over an ancient pine and small boats on Lake Biwa',
     action:'Night Rain at Karasaki. Return to the garden',
+    credit:'Utagawa Hiroshige · ca. 1835 · The Metropolitan Museum of Art'
+  },
+  snow:{
+    standard:'hira-full.webp', desktop:'hira-full.webp',
+    alt:'White slopes and dark trees overlooking Lake Biwa at evening',
+    action:'Evening Snow on Hira. Return to the garden',
+    credit:'Utagawa Hiroshige · ca. 1835 · The Metropolitan Museum of Art'
+  },
+  geese:{
+    standard:'katada-full.webp', desktop:'katada-full.webp',
+    alt:'A line of geese approaches the lake above a waterside temple',
+    action:'Geese Alighting at Katada. Return to the garden',
     credit:'Utagawa Hiroshige · ca. 1835 · The Metropolitan Museum of Art'
   }
 };
@@ -146,16 +160,16 @@ function render(){
   setSoundScene(mode);
   board.setAttribute('aria-label',title+' Sudoku board');
   const solved=finished||complete(state,mode);
-  board.classList.toggle('solved',solved);
+  board.classList.toggle('solved',entryDoor(state)?solved:finished);
   cells.forEach((b,i)=>{
     const door=doorAt(state,i);
     const returned=door&&doorReturned(state,door);
     const gateway=door?.trigger==='clue'&&!returned;
-    const placementDoor=door?.trigger==='placement'&&!locked&&!returned;
+    const placementDoor=state.puzzle!=='wander'&&door?.trigger==='placement'&&!locked&&!returned;
     const started=given(state,i)||(door?.trigger==='clue'&&returned);
     const selectedNow=i===selected;
     const n=valueAt(state,i);
-    const active=input.target===i||Boolean(door&&selectedNow);
+    const active=input.target===i||Boolean(door&&selectedNow&&(gateway||returned));
     const match=choosing&&n===input.digit;
     const wrong=miss?.index===i&&miss.mode===mode;
     // A wrong digit is temporary feedback, not a placement or an art reveal.
