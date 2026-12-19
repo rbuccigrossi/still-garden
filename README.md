@@ -31,3 +31,7 @@ The garden uses an original SVG sand texture and CSS surfaces, not a flattened m
 ## Touch cues
 
 When sound is enabled, a changed selection, a control activation, or a transient incorrect entry plays one quiet dry tap; repeated taps with no result stay quiet. Correct placement and completion use the existing distinct cues, with no double sound. The new tap is synthesized while field recordings and recorded percussion are auditioned separately.
+
+## Garden settings
+
+The menu pebble opens independent background and click/placement sliders over the same opt-in sound switch. Defaults retain the previous balance. Reset takes confirmation and clears progress, not the per-device volume settings. The sound sources have not changed in this revision.

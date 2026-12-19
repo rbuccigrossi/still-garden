@@ -16,8 +16,8 @@
   <button id="sound" class="utility" type="button" aria-label="Sound" aria-pressed="false" title="Sound on or off">
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l4-4v14l-4-4H3z"/><path class="waves" d="M15 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/><path class="mute" d="m16 9 5 6m0-6-5 6"/></svg>
   </button>
-  <button id="restart" class="utility" type="button" aria-label="Begin again" title="Begin again">
-    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9a7.5 7.5 0 1 1 .2 6.4M5 4v5h5"/></svg>
+  <button id="menu" class="utility" type="button" aria-label="Menu" aria-haspopup="dialog" aria-controls="settings" title="Menu">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 7h12M6 12h12M6 17h12"/></svg>
   </button>
 </div>
 <div class="garden-stones" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -29,7 +29,30 @@
 <div id="keypad" class="keypad" role="group" aria-label="Choose a number"></div>
 <p id="touch-help" class="sr-only">Choose an empty square or a number. A number chosen first stays selected. Tap it again to clear it.</p>
 <p id="status" role="status" class="sr-only"></p>
-<dialog id="confirmation"><h2>Begin again?</h2><p>Your progress on this first journey will be cleared on this device.</p><form method="dialog"><button value="stay">Keep playing</button><button value="reset">Begin again</button></form></dialog>
+<dialog id="settings" aria-labelledby="settings-title">
+  <h2 id="settings-title">Garden settings</h2>
+  <div id="volume-panel">
+    <div class="volume">
+      <label for="ambience-volume">Background sound</label><output id="ambience-level" for="ambience-volume"></output>
+      <input id="ambience-volume" type="range" min="0" max="100" step="1">
+    </div>
+    <div class="volume">
+      <label for="effects-volume">Clicks and tones</label><output id="effects-level" for="effects-volume"></output>
+      <input id="effects-volume" type="range" min="0" max="100" step="1">
+    </div>
+    <div class="settings-actions">
+      <button id="ask-reset" type="button">Begin again…</button>
+      <button id="close-settings" class="primary" type="button" autofocus>Done</button>
+    </div>
+  </div>
+  <div id="reset-panel" hidden>
+    <p>Clear your puzzle progress on this device? Your sound settings will stay.</p>
+    <div class="settings-actions">
+      <button id="confirm-reset" type="button">Begin again</button>
+      <button id="cancel-reset" class="primary" type="button">Cancel</button>
+    </div>
+  </div>
+</dialog>
 </div>
 </section>
 </main>

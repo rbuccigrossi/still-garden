@@ -1,6 +1,6 @@
 import {gate,given,valueAt,digitCounts,fresh,hydrate,complete,isGateLocked,returnToGarden,peers} from './puzzles.mjs';
 import {selection,tapCell,tapDigit,clearSelection} from './selection.mjs';
-import {enableSound,muteSound,pluck,cueForMove,touchTick} from './sound.mjs';
+import {enableSound,muteSound,pluck,cueForMove,touchTick,normalizeMix,setSoundMix} from './sound.mjs';
 
 const $=id=>document.getElementById(id), board=$('board'), pad=$('keypad');
 const key='still-garden-journey-v1';
@@ -108,10 +108,45 @@ $('sound').addEventListener('click',async()=>{
   toggling=false;
 });
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&sound)muteSound();else if(sound)enableSound();});
-$('restart').addEventListener('click',()=>{const d=$('confirmation');if(!d.open){d.returnValue='stay';d.showModal();tapCue();}});
-$('confirmation').addEventListener('close',e=>{
-  tapCue();
-  if(e.target.returnValue!=='reset')return;
+// Store the mix separately so starting a new puzzle never resets it.
+const mixKey='still-garden-sound-mix-v1';
+let mix=normalizeMix();
+try { mix=normalizeMix(JSON.parse(localStorage.getItem(mixKey))); } catch {}
+setSoundMix(mix);
+for(const channel of ['ambience','effects']){
+  const slider=$(channel+'-volume'), output=$(channel+'-level');
+  slider.value=mix[channel];
+  output.textContent=mix[channel]+'%';
+  slider.addEventListener('input',()=>{
+    mix=normalizeMix({...mix,[channel]:Number(slider.value)});
+    output.textContent=mix[channel]+'%';
+    setSoundMix(mix);
+  });
+  slider.addEventListener('change',()=>{
+    try {localStorage.setItem(mixKey,JSON.stringify(mix));} catch {}
+    tapCue();
+  });
+}
+const settings=$('settings');
+function showResetPanel(confirming){
+  $('volume-panel').hidden=confirming;
+  $('reset-panel').hidden=!confirming;
+  $('settings-title').textContent=confirming?'Begin again?':'Garden settings';
+}
+$('menu').addEventListener('click',()=>{
+  if(settings.open)return;
+  showResetPanel(false);settings.showModal();tapCue();
+});
+$('close-settings').addEventListener('click',()=>{tapCue();settings.close();});
+$('ask-reset').addEventListener('click',()=>{
+  showResetPanel(true);$('cancel-reset').focus();tapCue();
+});
+$('cancel-reset').addEventListener('click',()=>{
+  showResetPanel(false);$('ask-reset').focus();tapCue();
+});
+$('confirm-reset').addEventListener('click',()=>{
+  if(!settings.open||$('reset-panel').hidden)return;
+  tapCue();settings.close();
   clearTimeout(pending);clearTimeout(clearMiss);miss=null;clearSelection(input);state=fresh();save();render();focus(gate);status('A new journey begins at the outer garden.');
 });
 render();

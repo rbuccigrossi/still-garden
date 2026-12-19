@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {gate,seed,sets,boardFor,given,valueAt,digitCounts,peers,fresh,hydrate,canPlace,select,place,returnToGarden} from './dist/puzzles.mjs';
-import {cueForMove} from './dist/sound.mjs';
+import {cueForMove,normalizeMix,setSoundMix} from './dist/sound.mjs';
 import {selection,tapCell,tapDigit} from './dist/selection.mjs';
 
 const numbers=[1,2,3,4,5,6,7,8,9];
@@ -121,4 +121,12 @@ test('each meaningful audio outcome picks one cue, and no-op selections stay qui
   assert.equal(cueForMove('pond-complete'),'resolve');
   assert.equal(cueForMove('garden-complete'),'resolve');
   assert.equal(cueForMove('idle'),null);
+});
+
+test('volume settings load independently, allow zero and reject invalid stored data',()=>{
+  assert.deepEqual(normalizeMix(null),{ambience:70,effects:75});
+  assert.deepEqual(normalizeMix({ambience:0,effects:99.8}),{ambience:0,effects:100});
+  assert.deepEqual(normalizeMix({ambience:-5,effects:Infinity}),{ambience:0,effects:75});
+  assert.deepEqual(normalizeMix({ambience:'30',effects:0}),{ambience:70,effects:0});
+  assert.doesNotThrow(()=>setSoundMix({ambience:14,effects:0}));
 });

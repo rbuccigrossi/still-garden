@@ -1,4 +1,25 @@
-let ctx, bus, rain, waterFilter, waterGain;
+let ctx, bus, rain, waterFilter, waterGain, effectsGain;
+export const defaultMix = Object.freeze({ ambience: 70, effects: 75 });
+let mix = defaultMix;
+
+export function normalizeMix(values) {
+  const clamp = (value, fallback) => typeof value === 'number' && Number.isFinite(value)
+    ? Math.max(0, Math.min(100, Math.round(value)))
+    : fallback;
+  return {
+    ambience: clamp(values?.ambience, defaultMix.ambience),
+    effects: clamp(values?.effects, defaultMix.effects)
+  };
+}
+
+export function setSoundMix(values) {
+  mix = normalizeMix(values);
+  if (ctx && waterGain && effectsGain) {
+    // Normalize to the previous playtest's mix at the default slider settings.
+    waterGain.gain.setTargetAtTime(.16 * mix.ambience / defaultMix.ambience, ctx.currentTime, .025);
+    effectsGain.gain.setTargetAtTime(mix.effects / defaultMix.effects, ctx.currentTime, .025);
+  }
+}
 export async function enableSound() {
   try {
     if(!ctx) {
@@ -9,7 +30,8 @@ export async function enableSound() {
       let last=0; for(let i=0;i<length;i++){last=(last+Math.random()*.04-.02)/1.018;d[i]=last*2.5;}
       rain=ctx.createBufferSource();rain.buffer=buffer;rain.loop=true;
       waterFilter=ctx.createBiquadFilter();waterFilter.type='lowpass';waterFilter.frequency.value=410;
-      waterGain=ctx.createGain();waterGain.gain.value=.16;
+      waterGain=ctx.createGain();waterGain.gain.value=.16 * mix.ambience / defaultMix.ambience;
+      effectsGain=ctx.createGain();effectsGain.gain.value=mix.effects / defaultMix.effects;effectsGain.connect(bus);
       rain.connect(waterFilter).connect(waterGain).connect(bus);rain.start();
     }
     await ctx.resume();bus.gain.setTargetAtTime(.8,ctx.currentTime,.21);return ctx.state==='running';
@@ -24,12 +46,12 @@ export function pluck(digit,depth='garden',resolve=false) {
     const o=ctx.createOscillator(), a=ctx.createGain();
     o.frequency.value=f*m;
     a.gain.setValueAtTime(.0001,t);a.gain.exponentialRampToValueAtTime(g,t+.009);a.gain.exponentialRampToValueAtTime(.0001,t+span);
-    o.connect(a).connect(bus);o.start(t);o.stop(t+span+.02);
+    o.connect(a).connect(effectsGain);o.start(t);o.stop(t+span+.02);
   }
   if(resolve){
     const o=ctx.createOscillator(), a=ctx.createGain(), start=t+.13;
     o.frequency.value=f*1.5;a.gain.setValueAtTime(.0001,start);a.gain.exponentialRampToValueAtTime(.031,start+.04);a.gain.exponentialRampToValueAtTime(.0001,start+1.1);
-    o.connect(a).connect(bus);o.start(start);o.stop(start+1.12);
+    o.connect(a).connect(effectsGain);o.start(start);o.stop(start+1.12);
   }
 }
 
@@ -54,7 +76,7 @@ export function touchTick() {
     envelope.gain.setValueAtTime(.0001, start);
     envelope.gain.exponentialRampToValueAtTime(peak, start + .005);
     envelope.gain.exponentialRampToValueAtTime(.0001, start + end);
-    oscillator.connect(envelope).connect(bus);
+    oscillator.connect(envelope).connect(effectsGain);
     oscillator.start(start);
     oscillator.stop(start + end + .002);
   }
