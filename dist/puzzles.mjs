@@ -32,7 +32,8 @@ export function hydrate(raw){
     s.resumed=pondSolved&&!pendingPond;
     s.mode=s.opened&&!s.resumed?'pond':'garden';
     s.finished=s.resumed&&complete(s,'garden');
-    s.celebrating=pendingPond?'pond':s.finished&&saved.celebrating==='garden'?'garden':null;
+    if(pendingPond)s.celebrating='pond';
+    else if(s.finished&&['garden','farewell'].includes(saved.celebrating))s.celebrating=saved.celebrating;
     s.selected=s.resumed&&saved.mode==='pond'?gate:Number.isInteger(saved.selected)&&saved.selected>=0&&saved.selected<81?saved.selected:0;
     return s;
   }catch{return fresh();}

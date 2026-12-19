@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#dcd0b8">
 <meta name="description" content="A quiet Sudoku journey through a garden.">
 <title>Still Garden · A Sudoku journey</title>
-<link rel="stylesheet" href="./style.css">
-<script type="module" src="./app.mjs"></script>
+<link rel="stylesheet" href="./style.css?v=farewell">
+<script type="module" src="./app.mjs?v=farewell"></script>
 </head>
 <body>
 <main>
@@ -49,6 +49,10 @@
       </ul>
       <p>Excerpts trimmed, filtered, and leveled. Wind and brook crossfaded for looping.</p>
     </details>
+    <details class="sound-credits">
+      <summary>Artwork credits</summary>
+      <p>Quiet Pond: <a href="https://www.metmuseum.org/art/collection/search/37086" target="_blank" rel="noopener noreferrer"><i>The Autumn Moon at Ishiyama on Lake Biwa</i></a>, Utagawa Hiroshige, ca. 1835. The Metropolitan Museum of Art (JP635), <a href="https://www.metmuseum.org/policies/image-resources" target="_blank" rel="noopener noreferrer">Open Access / CC0</a>. The board uses a square crop.</p>
+    </details>
     <div class="settings-actions">
       <button id="ask-reset" type="button">Begin again…</button>
       <button id="close-settings" class="primary" type="button" autofocus>Done</button>
@@ -73,10 +77,17 @@
   <button id="journey-next" class="journey-next" type="button" hidden>
     <span id="journey-quote" class="journey-quote"></span>
     <picture>
-      <source media="(min-width:1200px) and (min-height:820px) and (orientation:landscape)" srcset="./art/quiet-pond-desktop.webp">
+      <source id="journey-desktop-art" media="(min-width:1200px) and (min-height:820px) and (orientation:landscape)" srcset="./art/quiet-pond-desktop.webp">
       <img id="journey-art" class="journey-art" hidden src="./art/quiet-pond.webp"
         alt="An ink painting of a plum tree leaning over still water">
     </picture>
+    <span id="journey-credit" class="journey-credit" hidden></span>
+    <span class="journey-mark" aria-hidden="true">◌</span>
+  </button>
+  <button id="journey-farewell" class="journey-next journey-farewell" type="button" hidden
+    aria-label="Return to the completed garden" aria-describedby="farewell-title farewell-message">
+    <span id="farewell-title" class="journey-quote">The puzzle is complete.<br>The journey is yours to continue.</span>
+    <span id="farewell-message">Thank you for spending this time with us. The garden will be here whenever you’d like to begin again.</span>
     <span class="journey-mark" aria-hidden="true">◌</span>
   </button>
 </section>

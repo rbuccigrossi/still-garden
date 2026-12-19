@@ -197,11 +197,12 @@ test('completed pond keeps its artwork card across reload until the player retur
   assert.equal(valueAt(garden,gate),5);
 });
 
-test('the opening and final artwork persist without accepting bogus celebrations',()=>{
+test('only a finished journey can restore the final artwork or farewell',()=>{
   assert.equal(fresh().started,false);
   const freshRound=hydrate(JSON.stringify({...fresh(),started:true,celebrating:'pond'}));
   assert.equal(freshRound.started,true);
   assert.equal(freshRound.celebrating,null);
+  assert.equal(hydrate(JSON.stringify({...fresh(),celebrating:'farewell'})).celebrating,null);
   const s=fresh();
   select(s,gate);
   for(const mode of ['pond','garden']){
@@ -212,6 +213,11 @@ test('the opening and final artwork persist without accepting bogus celebrations
   s.celebrating='garden';
   const finished=hydrate(JSON.stringify(s));
   assert.equal(finished.celebrating,'garden');
+  finished.celebrating='farewell';
+  const farewell=hydrate(JSON.stringify(finished));
+  assert.equal(farewell.celebrating,'farewell');
+  assert.equal(farewell.finished,true);
+  assert.equal(farewell.mode,'garden');
   finished.celebrating=null;
   assert.equal(hydrate(JSON.stringify(finished)).finished,true);
   assert.equal(hydrate(JSON.stringify(finished)).celebrating,null);

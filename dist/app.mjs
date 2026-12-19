@@ -1,4 +1,4 @@
-import {gate,given,valueAt,digitCounts,fresh,hydrate,complete,isGateLocked,returnToGarden,peers} from './puzzles.mjs';
+import {gate,given,valueAt,digitCounts,fresh,hydrate,complete,isGateLocked,returnToGarden,peers} from './puzzles.mjs?v=farewell';
 import {selection,tapCell,tapDigit,clearSelection} from './selection.mjs';
 import {enableSound,muteSound,cueForMove,touchTick,normalizeMix,setSoundMix,setSoundScene,playPlacement,setCeremony,ringJourney} from './sound.mjs';
 
@@ -26,9 +26,36 @@ const quotes={
   pond:'“There is a world in the pause between one thing and the next.”'
 };
 const cardEl=$('journey-card'), intro=$('journey-intro'), next=$('journey-next');
-const quote=$('journey-quote'), picture=$('journey-art');
+const quote=$('journey-quote'), picture=$('journey-art'), farewell=$('journey-farewell');
+const desktopArt=$('journey-desktop-art'), credit=$('journey-credit');
+const artworkByScene={
+  garden:{
+    standard:'quiet-pond.webp', desktop:'quiet-pond-desktop.webp',
+    alt:'An ink painting of a plum tree leaning over still water',
+    action:'Plum tree and still water. Continue to the farewell'
+  },
+  pond:{
+    standard:'lake-biwa-full.webp', desktop:'lake-biwa-full.webp',
+    alt:'A pale moon above Lake Biwa, with a mountain slope and a bridge',
+    action:'The Autumn Moon at Ishiyama on Lake Biwa. Return to the garden',
+    credit:'Utagawa Hiroshige · ca. 1835 · The Metropolitan Museum of Art'
+  }
+};
 
-function showCard(kind,{ring=true}={}){
+function setArtwork(scene){
+  const art=artworkByScene[scene];
+  cardEl.dataset.art=scene;
+  desktopArt.srcset='./art/'+art.desktop;
+  picture.src='./art/'+art.standard;
+  picture.alt=art.alt;
+  credit.textContent=art.credit||'';
+  credit.hidden=!art.credit;
+  if(art.credit)next.setAttribute('aria-describedby','journey-credit');
+  else next.removeAttribute('aria-describedby');
+  return art.action;
+}
+
+function showCard(kind,{ring=true,reveal=false}={}){
   card=kind;
   const visible=Boolean(kind), artwork=kind==='art';
   setCeremony(visible);
@@ -38,18 +65,25 @@ function showCard(kind,{ring=true}={}){
   if(visible){
     cardEl.dataset.kind=kind;
     intro.hidden=kind!=='intro';
-    next.hidden=kind==='intro';
+    next.hidden=kind!=='quote'&&kind!=='art';
+    farewell.hidden=kind!=='farewell';
     quote.hidden=artwork;
     picture.hidden=!artwork;
     quote.textContent=kind==='quote'?quotes[state.mode]:'';
+    if(!artwork){
+      credit.hidden=true;
+      next.removeAttribute('aria-describedby');
+    }
     next.setAttribute('aria-label',artwork
-      ?(state.mode==='pond'?'Plum tree and still water. Return to the garden':'Plum tree and still water. Return to the board')
+      ?setArtwork(state.mode)
       :quotes[state.mode]+' Continue to the puzzle');
   }
+  cardEl.classList.toggle('art-reveal',artwork&&reveal);
   cardEl.classList.toggle('visible',visible);
   if(visible){
-    (kind==='intro'?$('begin-journey'):next).focus({preventScroll:true});
-    if(ring&&sound&&kind!=='intro')ringJourney(artwork);
+    const target=kind==='intro'?$('begin-journey'):kind==='farewell'?farewell:next;
+    target.focus({preventScroll:true});
+    if(ring&&sound&&(kind==='quote'||artwork))ringJourney(artwork);
   }else focus(state.selected);
 }
 
@@ -70,16 +104,26 @@ next.addEventListener('click',()=>{
   if(card==='quote'){
     state.started=true;save();showCard(null);
   }else if(card==='art'){
-    const pond=state.celebrating==='pond';
-    if(pond&&!returnToGarden(state))return;
-    state.celebrating=null;save();render();showCard(null);
-    status(pond?'Back at the jade square. Five is now a given.':'The outer garden is complete.');
+    if(state.celebrating==='pond'){
+      if(!returnToGarden(state))return;
+      save();render();showCard(null);
+      status('Back at the jade square. Five is now a given.');
+    }else if(state.finished){
+      state.celebrating='farewell';save();showCard('farewell');
+    }
   }
+});
+
+farewell.addEventListener('click',()=>{
+  if(card!=='farewell')return;
+  state.celebrating=null;save();showCard(null);
+  status('The outer garden is complete.');
 });
 
 function render(){
   const {mode,selected,resumed,finished}=state, isPond=mode==='pond', locked=isGateLocked(state);
   const choosing=input.digit!==null;
+  board.dataset.scene=mode;
   $('heading').textContent=isPond?'Quiet Pond':'Still Garden';
   setSoundScene(mode);
   board.setAttribute('aria-label',isPond?'Quiet Pond Sudoku board':'Still Garden Sudoku board');
@@ -150,7 +194,7 @@ function apply(move,n,changed){
   }
   save();render();
   if(move==='descend')showCard('quote');
-  if(finished)showCard('art');
+  if(finished)showCard('art',{reveal:true});
 }
 board.addEventListener('keydown',e=>{
   if(card||!e.target.matches('.cell')) return;
@@ -209,5 +253,6 @@ $('confirm-reset').addEventListener('click',()=>{
   clearTimeout(clearMiss);miss=null;clearSelection(input);state=fresh();save();render();showCard('intro');
 });
 render();
-if(state.celebrating)showCard('art',{ring:false});
+if(state.celebrating==='farewell')showCard('farewell');
+else if(state.celebrating)showCard('art',{ring:false});
 else if(!state.started)showCard('intro');
