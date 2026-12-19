@@ -28,7 +28,6 @@ function render(){
   board.setAttribute('aria-label',isPond?'Quiet Pond Sudoku board':'Still Garden Sudoku board');
   const solved=finished||complete(state,mode);
   board.classList.toggle('solved',solved);
-  document.querySelector('.scene').classList.toggle('pond',isPond);
   cells.forEach((b,i)=>{
     const gateway=!isPond&&i===gate&&locked;
     const started=given(state,i)||(!isPond&&i===gate&&resumed);

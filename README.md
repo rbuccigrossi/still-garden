@@ -23,3 +23,7 @@ A keypad digit dims when all nine instances are visible on the current board. It
 ## Tile artwork playtest
 
 A single square illustration is sampled in a fixed 9 × 9 grid. Only visible, valid digits reveal a slice; givens, correct entries, and the returned gate clue use the same treatment. The highlight is drawn over the image rather than replacing it. Both boards share this trial illustration so the reveal can be tested on the whole two-board loop. Per-level artwork and the collection are not implemented. Puzzle IDs, saved progress, and the solving rules are unchanged.
+
+## Material playtest
+
+The garden uses an original SVG sand texture and CSS surfaces, not a flattened mockup. The digit buttons and accessible pebble controls remain independent of the background. Dividers are shadows rather than layout gaps so the fixed nine-by-nine artwork sampling never drifts. Decorative stones are removed on short screens before sacrificing board space. The text-free treatment applies to the play screen; the restart confirmation retains its wording.
