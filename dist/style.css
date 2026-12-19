@@ -102,6 +102,9 @@ main{
 .cell.peer:not(.filled){background:#ececdd}
 .cell.gateway{background:radial-gradient(ellipse at 33% 27%,#c1cba7,#92aa7f 69%,#6c8a61);color:#22472f}
 .cell.gateway span{font-size:.59em}
+/* A placement doorway remains a playable blank rather than a tap-to-open jade tile. */
+.cell.placement-door:not(.selected){background:linear-gradient(145deg,#f6f8e9,#dfe7cc 73%,#bccfa8)}
+.cell.placement-door::after{border-radius:3px;box-shadow:inset 0 0 0 2px #6a8d64,inset 0 0 0 3px #f4f6e6}
 .cell.number-match::after{
   background:#dceee438;
   box-shadow:inset 0 0 0 2px #416a52,inset 0 0 0 3px #f0f7df93
@@ -261,10 +264,15 @@ dialog button.primary{background:#365747;color:#fff7e9;border-color:#365747}
 .board[data-scene="pond"]{--tile-art:url('./art/lake-biwa-board.webp')}
 .board[data-scene="pond"] .cell.filled::before{opacity:.55}
 .board[data-scene="pond"].solved .cell.filled::before{opacity:.73}
-.journey-card[data-art="pond"] .journey-art{
+.board[data-scene="rain"]{--tile-art:url('./art/karasaki-board.webp')}
+.board[data-scene="rain"] .cell.filled::before{opacity:.51}
+.board[data-scene="rain"].solved .cell.filled::before{opacity:.72}
+.journey-card[data-art="pond"]{--print-ratio:1.446;--print-height:1037}
+.journey-card[data-art="rain"]{--print-ratio:1.537;--print-height:976}
+.journey-card:is([data-art="pond"],[data-art="rain"]) .journey-art{
   width:min(calc(100vw - 40px - var(--sl) - var(--sr)),
-    calc((100dvh - 120px - var(--st) - var(--sb)) * 1.446),1500px);
-  aspect-ratio:1500 / 1037;
+    calc((100dvh - 120px - var(--st) - var(--sb)) * var(--print-ratio)),1500px);
+  aspect-ratio:1500 / var(--print-height);
 }
 .journey-credit{
   color:#f0e0c4;font-size:clamp(.75rem,1.5vw,1rem);

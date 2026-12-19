@@ -194,7 +194,7 @@ export function pluck(digit,depth='garden',resolve=false) {
 // Classify outcomes rather than physical events: a single gesture plays at most one cue.
 export function cueForMove(move, changed = true) {
   if (move === 'descend') return 'descend';
-  if (move === 'pond-complete' || move === 'garden-complete') return 'resolve';
+  if (move === 'child-complete' || move === 'garden-complete') return 'resolve';
   if (move === 'placed') return 'place';
   if (move === 'wrong') return 'tap';
   if (changed && ['focus', 'target', 'locked', 'unlocked'].includes(move)) return 'tap';
