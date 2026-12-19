@@ -59,3 +59,9 @@ The outer garden keeps its original plum-tree illustration. Quiet Pond uses Utag
 New journeys add Night Rain. After Quiet Pond, the pale jade center tile is still blank: a correct placement opens the child with the same number as a given. Progress restores inside either child; continuing after its artwork returns to the authored parent cell. Existing two-board saves stay on their original boards; use **Menu → Begin again** to start the three-board journey.
 
 Night Rain uses Hiroshige’s [*Night Rain at Karasaki*](https://www.metmuseum.org/art/collection/search/36531), ca. 1835, The Metropolitan Museum of Art (JP52), [Open Access / CC0](https://www.metmuseum.org/policies/image-resources). The board uses a muted square crop and the reveal preserves the complete scan.
+
+### Free-order playtest
+
+A new journey shows three tappable jade givens, with the rest of the prototype’s givens still visible. Tap any of the three or solve an ordinary square; no first stop is enforced. The center square looks like any other blank and still opens Night Rain on a correct placement. Each child returns to its own tile. Older two- and three-board saves stay intact; **Menu → Begin again** starts the new five-board playtest.
+
+Evening Snow uses [*Evening Snow on Hira, Lake Biwa*](https://www.metmuseum.org/art/collection/search/36533) (JP54), and Returning Geese uses [*Geese Alighting at Katada, Lake Biwa*](https://www.metmuseum.org/art/collection/search/36530) (JP51). Both are by Hiroshige, ca. 1835, from The Met, [Open Access / CC0](https://www.metmuseum.org/policies/image-resources). Board crops follow the same treatment as the earlier prints.

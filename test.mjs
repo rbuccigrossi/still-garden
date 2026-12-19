@@ -38,7 +38,7 @@ function count(b){
 for(const puzzle of Object.keys(sets))for(const mode of Object.keys(sets[puzzle]))test(puzzle+' '+mode+' has a unique solution reachable by singles without notation',()=>{
   const s=fresh(puzzle), fixture=boardFor(s,mode);
   for(const unit of units)assert.equal(new Set(unit.map(i=>fixture.solution[i])).size,9);
-  const start=fixture.solution.map((v,i)=>given(s,i,mode)||(mode==='garden'&&i===gate)?v:0);
+  const start=fixture.solution.map((v,i)=>given(s,i,mode)||(mode==='garden'&&doorsFor(s).some(d=>d.parent===mode&&d.cell===i&&d.trigger==='clue'))?v:0);
   assert.equal(count(start),1);
   const trace=singles(start);
   assert.deepEqual(trace.filled,fixture.solution);
@@ -65,10 +65,10 @@ test('saved v1 progress keeps original boards; a fresh journey uses harder board
   state.v=1;state.opened=true;delete state.openedDoors;delete state.puzzle;
   const old=hydrate(JSON.stringify(state));
   assert.equal(old.puzzle,'first');assert.equal(old.pond[i],n);assert.equal(old.mode,'pond');
-  assert.equal(fresh().puzzle,'journey');
+  assert.equal(fresh().puzzle,'wander');
 });
 test('square first places once; number first repeats and switches to a square on unlock',()=>{
-  const s=fresh(), p=selection();
+  const s=fresh('journey'), p=selection();
   assert.equal(tapDigit(s,p,7),'locked');
   assert.equal(tapCell(s,p,gate),'descend');
   assert.equal(p.digit,null);assert.equal(p.target,null);
@@ -83,7 +83,7 @@ test('square first places once; number first repeats and switches to a square on
   assert.equal(tapDigit(s,p,b.solution[wrong]),'placed');
 });
 test('tapping either a given or a previously placed number picks up the digit',()=>{
-  const s=fresh(),p=selection();tapCell(s,p,gate);
+  const s=fresh('journey'),p=selection();tapCell(s,p,gate);
   const b=boardFor(s),i=b.blanks[0],n=b.solution[i];
   assert.equal(tapCell(s,p,seed),'locked');assert.equal(p.digit,5);
   assert.equal(tapDigit(s,p,n),'locked');assert.equal(p.digit,n);
@@ -91,7 +91,7 @@ test('tapping either a given or a previously placed number picks up the digit',(
   assert.equal(tapCell(s,p,i),'locked');assert.equal(p.digit,n);
 });
 test('completed digits count visible givens and placements, not hidden or wrong values',()=>{
-  const s=fresh(),p=selection(),five=5;
+  const s=fresh('journey'),p=selection(),five=5;
   const initial=digitCounts(s);
   assert.equal(initial[five],boardFor(s).solution.filter((n,i)=>n===five&&given(s,i)).length);
   tapCell(s,p,gate);
@@ -179,7 +179,7 @@ test('recorded ambience is opt-in, stale tracks never start, and placements use 
 });
 
 test('completed pond keeps its artwork card across reload until the player returns',()=>{
-  const s=fresh();
+  const s=fresh('journey');
   s.started=true;
   select(s,gate);
   const b=boardFor(s);
@@ -267,7 +267,7 @@ test('journey chimes are a single low strike with a long tail and obey the sound
 });
 
 test('both authored doors match a given in their child',()=>{
-  const s=fresh();
+  const s=fresh('journey');
   assert.deepEqual(doorsFor(s).map(d=>d.id),['pond-gate','rain-gate']);
   for(const d of doorsFor(s)){
     assert.ok(given(s,d.seed,d.child));
@@ -276,7 +276,7 @@ test('both authored doors match a given in their child',()=>{
 });
 
 function withPondReturned(){
-  const s=fresh();select(s,gate);
+  const s=fresh('journey');select(s,gate);
   const b=boardFor(s);
   for(const i of b.blanks){select(s,i);place(s,b.solution[i]);}
   returnToGarden(s);
@@ -316,4 +316,58 @@ test('a doorway can be the final parent placement without skipping the child',()
   assert.ok(returnToGarden(s));assert.equal(s.finished,true);assert.equal(s.mode,'garden');
   s.celebrating='garden';s=hydrate(JSON.stringify(s));
   assert.equal(s.finished,true);assert.equal(s.celebrating,'garden');assert.equal(s.selected,d.cell);
+});
+
+function solveActiveChild(s){
+  const b=boardFor(s);
+  for(const i of b.blanks){select(s,i);place(s,b.solution[i]);}
+  s.celebrating=s.mode;
+  s=hydrate(JSON.stringify(s));
+  assert.ok(returnToGarden(s));
+  return hydrate(JSON.stringify(s));
+}
+
+test('all three jade clues are optional first stops; ordinary deductions exist even before any are opened',()=>{
+  const empty=fresh();
+  const clues=doorsFor(empty).filter(d=>d.trigger==='clue');
+  assert.equal(clues.length,3);
+  const visible=Array.from({length:81},(_,i)=>valueAt(empty,i));
+  assert.ok(boardFor(empty).blanks.some(i=>options(visible,i).length===1));
+  for(const d of clues){
+    assert.equal(visible[d.cell],0);
+    assert.equal(boardFor(empty,d.child).solution[d.seed],boardFor(empty,d.parent).solution[d.cell]);
+  }
+  // All six orders ultimately produce the same visible parent without stranding a save.
+  for(const a of clues)for(const b of clues.filter(d=>d!==a)){
+    const c=clues.find(d=>d!==a&&d!==b);
+    let s=fresh(), placed=false;
+    const first=boardFor(s).blanks.find(i=>i!==40&&options(visible,i).length===1);
+    select(s,first);
+    placed=place(s,boardFor(s).solution[first])==='placed';
+    assert.ok(placed);
+    for(const d of [a,b,c]){
+      assert.equal(select(s,d.cell),'descend');assert.equal(s.mode,d.child);
+      s=solveActiveChild(s);
+      assert.equal(s.selected,d.cell);assert.equal(s.mode,'garden');
+      assert.equal(valueAt(s,d.cell),boardFor(s).solution[d.cell]);
+    }
+    const b0=boardFor(s);
+    assert.deepEqual(singles(b0.solution.map((n,i)=>valueAt(s,i))).filled,b0.solution);
+  }
+});
+
+test('a placement door can be the first child and the final jade clue can finish the journey',()=>{
+  let s=fresh();
+  const placement=doorsFor(s).find(d=>d.trigger==='placement');
+  const garden=boardFor(s);
+  select(s,placement.cell);
+  assert.equal(place(s,garden.solution[placement.cell]),'descend');
+  assert.equal(s.mode,'rain');s=solveActiveChild(s);
+  for(const i of garden.blanks.filter(i=>i!==placement.cell)){select(s,i);place(s,garden.solution[i]);}
+  assert.equal(s.finished,false);
+  for(const d of doorsFor(s).filter(d=>d.trigger==='clue')){
+    assert.equal(select(s,d.cell),'descend');
+    s=solveActiveChild(s);
+  }
+  assert.equal(s.finished,true);
 });

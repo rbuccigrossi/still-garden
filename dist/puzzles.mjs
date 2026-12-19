@@ -10,19 +10,29 @@ const earlierSets={
     pond:board('564931827928675134173482659647129583289543716315768942731256498856394271492817365',[2,3,4,5,7,8,9,10,11,14,15,17,20,21,24,25,26,27,28,32,35,37,41,42,45,46,48,50,55,59,60,61,62,63,65,66,68,69,72,74,75,79,80])
   })
 };
-export const sets=Object.freeze({
-  ...earlierSets,
-  journey:Object.freeze({
+const journey=Object.freeze({
     ...earlierSets.deeper,
     rain:board('176389245482165379395742816821653794967428531534917682219836457753294168648571923',
       [1,4,5,6,7,11,12,13,14,16,23,24,25,26,30,31,33,36,37,38,39,41,42,43,44,47,49,50,54,55,56,57,64,66,67,68,69,73,74,75,76,79])
+});
+export const sets=Object.freeze({
+  ...earlierSets,
+  journey,
+  wander:Object.freeze({
+    ...journey,
+    snow:board('724659831958314672136728459297186543461532798583497216379265184615843927842971365',
+      [2,6,8,11,13,16,19,22,24,25,26,29,31,32,33,36,37,39,41,43,44,47,48,49,51,54,55,56,58,61,64,67,69,72,74,78]),
+    geese:board('274835619168297345539641728926513874345782196781469253612354987857926431493178562',
+      [2,6,8,10,13,14,16,18,19,20,21,22,24,27,28,29,30,35,37,43,45,50,51,52,53,56,58,59,60,61,62,64,66,67,70,72,74,78])
   })
 });
 
 // Door IDs survive save/reload; parent cells and matching child givens are authored here.
 const doors=Object.freeze([
   Object.freeze({id:'pond-gate',parent:'garden',cell:0,child:'pond',seed:0,trigger:'clue'}),
-  Object.freeze({id:'rain-gate',parent:'garden',cell:40,child:'rain',seed:0,trigger:'placement'})
+  Object.freeze({id:'rain-gate',parent:'garden',cell:40,child:'rain',seed:0,trigger:'placement'}),
+  Object.freeze({id:'snow-gate',parent:'garden',cell:35,child:'snow',seed:0,trigger:'clue'}),
+  Object.freeze({id:'geese-gate',parent:'garden',cell:80,child:'geese',seed:0,trigger:'clue'})
 ]);
 export const gate=doors[0].cell,seed=doors[0].seed;
 export function doorsFor(s){return doors.filter(d=>Object.hasOwn(sets[s.puzzle],d.child));}
@@ -33,7 +43,7 @@ export function boardFor(s,mode=s.mode){return sets[s.puzzle][mode];}
 export function given(s,i,mode=s.mode){
   return doorAt(s,i,mode)?.trigger!=='clue'&&!boardFor(s,mode).blanks.includes(i);
 }
-export function fresh(puzzle='journey'){
+export function fresh(puzzle='wander'){
   return {v:2,puzzle,mode:'garden',started:false,celebrating:null,finished:false,selected:gate,
     openedDoors:[],returnedDoors:[],...Object.fromEntries(Object.keys(sets[puzzle]).map(id=>[id,{}]))};
 }
@@ -70,7 +80,11 @@ export function hydrate(raw){
 }
 export const complete=(s,mode)=>boardFor(s,mode).blanks.every(i=>s[mode][i]===boardFor(s,mode).solution[i]);
 function journeyComplete(s){return complete(s,'garden')&&doorsFor(s).every(d=>doorReturned(s,d));}
-export const isGateLocked=s=>doorsFor(s).some(d=>d.parent===s.mode&&d.trigger==='clue'&&!doorReturned(s,d));
+// Older playtests retain their tutorial lock. The free-order garden never locks
+// ordinary placements while a jade clue is still hidden.
+export const isGateLocked=s=>s.puzzle!=='wander'&&doorsFor(s).some(
+  d=>d.parent===s.mode&&d.trigger==='clue'&&!doorReturned(s,d)
+);
 function descend(s,d){
   s.openedDoors.push(d.id);
   s.mode=d.child;
