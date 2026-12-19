@@ -216,3 +216,46 @@ test('the opening and final artwork persist without accepting bogus celebrations
   assert.equal(hydrate(JSON.stringify(finished)).finished,true);
   assert.equal(hydrate(JSON.stringify(finished)).celebrating,null);
 });
+
+test('journey chimes are a single low strike with a long tail and obey the sound controls',async()=>{
+  const audio=await import('./dist/sound.mjs?bell-test');
+  const voices=[];
+  const param=()=>({value:0,setTargetAtTime(){},setValueAtTime(){},exponentialRampToValueAtTime(){}});
+  const node=()=>({connect(x){return x;},disconnect(){}});
+  const oldWindow=globalThis.window, oldFetch=globalThis.fetch;
+  globalThis.window={AudioContext:class{
+    constructor(){this.currentTime=1;this.state='running';this.destination=node();}
+    async resume(){}
+    createGain(){return {...node(),gain:param()};}
+    createOscillator(){
+      const voice={...node(),frequency:param(),start(t){this.startTime=t;},stop(t){this.stopTime=t;}};
+      voices.push(voice);
+      return voice;
+    }
+  }};
+  globalThis.fetch=async()=>({ok:false});
+  try{
+    audio.ringJourney();
+    assert.equal(voices.length,0);
+    audio.setSoundMix({ambience:0,effects:75});
+    assert.ok(await audio.enableSound('garden'));
+    audio.ringJourney();
+    assert.ok(voices[0].frequency.value>=120&&voices[0].frequency.value<=140);
+    assert.equal(new Set(voices.map(v=>v.startTime)).size,1);
+    assert.ok(voices[0].stopTime-voices[0].startTime>5);
+    const count=voices.length;
+    audio.ringJourney(true);
+    assert.ok(voices[count].frequency.value>voices[0].frequency.value);
+    audio.setSoundMix({ambience:0,effects:0});
+    audio.ringJourney();
+    assert.equal(voices.length,count*2);
+    audio.setSoundMix({ambience:0,effects:75});
+    audio.muteSound();
+    audio.ringJourney();
+    assert.equal(voices.length,count*2);
+  }finally{
+    globalThis.fetch=oldFetch;
+    if(oldWindow===undefined)delete globalThis.window;
+    else globalThis.window=oldWindow;
+  }
+});

@@ -12,15 +12,27 @@ export function setCeremony(active) {
   ambienceGain?.gain.setTargetAtTime(bedLevel(), ctx.currentTime, .22);
 }
 
-// One soft strike with inharmonic bronze overtones and a long decay.
+// Bell modes excited by one strike. The close low modes give a little movement,
+// while the brighter strike modes fall away before the body stops ringing.
+const bellModes = [
+  // ratio, peak gain, attack (s), decay end (s)
+  [1,      .082, .038, 5.6],
+  [1.008,  .023, .047, 4.8],
+  [2.004,  .043, .025, 4.0],
+  [2.38,   .019, .020, 3.0],
+  [3.01,   .014, .017, 2.4],
+  [4.18,   .010, .013, 1.6],
+  [5.45,   .005, .010,  .82],
+  [8.11,   .002, .007,  .40],
+];
 export function ringJourney(celebration = false) {
   if (!enabled || mix.effects === 0 || ctx?.state !== 'running') return;
-  const t=ctx.currentTime, pitch=celebration ? 220 : 196;
-  for (const [ratio,level,duration] of [[1,.078,3.6],[2.01,.033,2.9],[2.76,.019,2.1],[4.05,.010,1.3],[5.42,.004,.7]]) {
+  const t=ctx.currentTime+.015, pitch=celebration ? 146.83 : 130.81;
+  for (const [ratio,level,attack,duration] of bellModes) {
     const voice=ctx.createOscillator(), envelope=ctx.createGain();
     voice.frequency.value=pitch*ratio;
     envelope.gain.setValueAtTime(.00005,t);
-    envelope.gain.exponentialRampToValueAtTime(level,t+.023);
+    envelope.gain.exponentialRampToValueAtTime(level,t+attack);
     envelope.gain.exponentialRampToValueAtTime(.00005,t+duration);
     voice.connect(envelope).connect(effectsGain);
     voice.onended=()=>{voice.disconnect();envelope.disconnect();};
