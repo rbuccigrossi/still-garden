@@ -55,7 +55,7 @@ function setArtwork(scene){
   return art.action;
 }
 
-function showCard(kind,{ring=true}={}){
+function showCard(kind,{ring=true,reveal=false}={}){
   card=kind;
   const visible=Boolean(kind), artwork=kind==='art';
   setCeremony(visible);
@@ -77,6 +77,7 @@ function showCard(kind,{ring=true}={}){
       ?setArtwork(state.mode)
       :quotes[state.mode]+' Continue to the puzzle');
   }
+  cardEl.classList.toggle('art-reveal',artwork&&reveal);
   cardEl.classList.toggle('visible',visible);
   if(visible){
     (kind==='intro'?$('begin-journey'):next).focus({preventScroll:true});
@@ -182,7 +183,7 @@ function apply(move,n,changed){
   }
   save();render();
   if(move==='descend')showCard('quote');
-  if(finished)showCard('art');
+  if(finished)showCard('art',{reveal:true});
 }
 board.addEventListener('keydown',e=>{
   if(card||!e.target.matches('.cell')) return;

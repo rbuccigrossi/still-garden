@@ -194,6 +194,13 @@ dialog button.primary{background:#365747;color:#fff7e9;border-color:#365747}
   transition:opacity .6s ease,visibility 0s linear .6s;
 }
 .journey-card.visible{opacity:1;visibility:visible;pointer-events:auto;transition-delay:0s}
+/* Let the final tile's own artwork settle before dissolving into the print. */
+.journey-card.visible.art-reveal{
+  transition:opacity 1.25s ease-in-out .42s,visibility 0s;
+}
+@media(prefers-reduced-motion:reduce){
+  .journey-card,.journey-card.visible.art-reveal{transition:none}
+}
 .journey-card [hidden]{display:none!important}
 .journey-intro,.journey-next{
   width:100%;height:100%;min-height:0;min-width:0;
