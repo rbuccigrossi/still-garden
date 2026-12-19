@@ -72,8 +72,11 @@
   </div>
   <button id="journey-next" class="journey-next" type="button" hidden>
     <span id="journey-quote" class="journey-quote"></span>
-    <img id="journey-art" class="journey-art" hidden src="./art/quiet-pond.webp"
-      alt="An ink painting of a plum tree leaning over still water">
+    <picture>
+      <source media="(min-width:1200px) and (min-height:820px) and (orientation:landscape)" srcset="./art/quiet-pond-desktop.webp">
+      <img id="journey-art" class="journey-art" hidden src="./art/quiet-pond.webp"
+        alt="An ink painting of a plum tree leaning over still water">
+    </picture>
     <span class="journey-mark" aria-hidden="true">◌</span>
   </button>
 </section>
