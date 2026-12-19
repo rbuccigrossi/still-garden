@@ -65,3 +65,14 @@ Night Rain uses Hiroshige’s [*Night Rain at Karasaki*](https://www.metmuseum.o
 A new journey shows three tappable jade givens, with the rest of the prototype’s givens still visible. Tap any of the three or solve an ordinary square; no first stop is enforced. The center square looks like any other blank and still opens Night Rain on a correct placement. Each child returns to its own tile. Older two- and three-board saves stay intact; **Menu → Begin again** starts the new five-board playtest.
 
 Evening Snow uses [*Evening Snow on Hira, Lake Biwa*](https://www.metmuseum.org/art/collection/search/36533) (JP54), and Returning Geese uses [*Geese Alighting at Katada, Lake Biwa*](https://www.metmuseum.org/art/collection/search/36530) (JP51). Both are by Hiroshige, ca. 1835, from The Met, [Open Access / CC0](https://www.metmuseum.org/policies/image-resources). Board crops follow the same treatment as the earlier prints.
+
+### Authoring the 82-puzzle journey
+
+The authoring tool drafts one child per square of the existing outer garden. Its 41 original givens become freely selectable jade clues; the other 40 doors are triggered by a correct placement. Every child keeps a designated starting clue that matches its parent digit. Candidate children use symmetric clue patterns and are checked for a unique solution reachable using naked and hidden singles. The 39/43/47 blank counts are knobs for variety, not human-rated difficulty.
+
+```sh
+node tools/author-journey.mjs > journey-draft.json
+node --test test.mjs tools/author-journey.test.mjs
+```
+
+Pass an optional seed to draft a different set. The JSON is an editorial starting point, not a runtime asset: the live five-board playtest and existing saves are unchanged. Keep accepted boards and doorway IDs stable once published. Curate the puzzles by feel before assigning artwork, quotes, and credits. The route test confirms that different jade choices allow earlier ordinary placements; it does not promise a deduction from a completely blank board.
