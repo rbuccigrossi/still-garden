@@ -47,3 +47,5 @@ All are from the publicly playable previews. Beds are filtered, level-matched, a
 ## Journey transitions
 
 A fresh journey offers sound or silence before its first full-screen quote. Each puzzle entrance has an original short reflection and one low, bronze-like synthesized chime with a natural-feeling decay; the same chime voice marks the completed, unnumbered painting. The jade clue on the outer board opens the Quiet Pond; after solving the pond, tap the painting to return to the same clue, now revealed. The art card is not timed, and remains available if the page reloads before you tap. The ambient recording is ducked while cards are visible. The taiko, touch sounds, and the volume settings are unchanged.
+
+On tall desktop windows the board, digit text, keypad, and finished painting scale up together. The board can reach 1640 CSS pixels on a 4K display at 100% scaling; Windows display scaling and browser chrome reduce the available viewport. Tall desktop windows load a higher-resolution export of the same painting. Phone and short landscape layouts keep their existing rules and lighter image.

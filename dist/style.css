@@ -61,6 +61,7 @@ main{
   --grid-line:#a99576;
   --house-line:#967b57;
   --paper-tile:#f7f2e7;
+  --tile-art:url('./art/quiet-pond.webp');
   display:grid;grid-template:repeat(9,minmax(0,1fr))/repeat(9,minmax(0,1fr));
   width:var(--board-size);aspect-ratio:1;flex:none;
   border:2px solid #a28a68;border-radius:8px;overflow:hidden;
@@ -79,7 +80,7 @@ main{
 .cell:nth-child(n+19):nth-child(-n+27),.cell:nth-child(n+46):nth-child(-n+54){--row-line:3px;--row-color:var(--house-line)}
 .cell::before,.cell::after{content:"";position:absolute;inset:0;pointer-events:none}
 .cell::before{
-  background-image:url('./art/quiet-pond.webp');
+  background-image:var(--tile-art);
   background-size:900% 900%;background-position:var(--art-x) var(--art-y);
   background-repeat:no-repeat;opacity:0;transition:opacity 260ms ease;
 }
@@ -211,6 +212,7 @@ dialog button.primary{background:#365747;color:#fff7e9;border-color:#365747}
 .journey-intro button:focus-visible{outline-color:#e2d5a8}
 .journey-quote{max-width:24ch;font:400 clamp(1.75rem,min(6.4vw,10dvh),4rem)/1.23 var(--serif);text-wrap:balance}
 .journey-mark{font-size:1.32rem;line-height:1;color:#dbd9ad;margin-top:.45em}
+.journey-next picture{display:contents}
 .journey-art{
   display:block;width:min(calc(100vw - 44px - var(--sl) - var(--sr)),
     calc(100dvh - 74px - var(--st) - var(--sb)),690px);aspect-ratio:1;
@@ -221,3 +223,19 @@ dialog button.primary{background:#365747;color:#fff7e9;border-color:#365747}
 }
 .cell.gateway span{-webkit-text-stroke:0;text-shadow:0 1px 2px #254638;font-size:.67em}
 .number:disabled{opacity:.73}
+
+/* Use tall desktop windows, not the physical panel resolution: Windows display
+   scaling and browser chrome reduce the space the page actually has. */
+@media (min-width:1200px) and (min-height:820px) and (orientation:landscape){
+  main{
+    --key-height:clamp(58px,6.1dvh,116px);
+    --board-size:min(74vw,76dvh,1640px);
+  }
+  .board{--tile-art:url('./art/quiet-pond-desktop.webp')}
+  .cell{font-size:clamp(35px,6.2cqw,96px)}
+  .cell span{-webkit-text-stroke:clamp(1.35px,.19cqw,3px) #fff9e8}
+  .cell.gateway span{-webkit-text-stroke:0}
+  .keypad{gap:clamp(6px,.55dvh,12px)}
+  .number{font-size:clamp(32px,calc(var(--board-size) / 19),80px)}
+  .journey-art{width:min(74vw,83dvh,1320px)}
+}
