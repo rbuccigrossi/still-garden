@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#edf0e9">
+<meta name="description" content="A quiet Sudoku journey through a garden.">
+<title>Still Garden · A Sudoku journey</title>
+<link rel="stylesheet" href="./style.css">
+<script type="module" src="./app.mjs"></script>
+</head>
+<body>
+<main>
+<section class="scene" aria-labelledby="heading">
+<div class="utilities">
+  <button id="sound" class="utility" type="button" aria-label="Sound" aria-pressed="false" title="Sound on or off">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l4-4v14l-4-4H3z"/><path class="waves" d="M15 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/><path class="mute" d="m16 9 5 6m0-6-5 6"/></svg>
+  </button>
+  <button id="restart" class="utility" type="button" aria-label="Begin again" title="Begin again">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9a7.5 7.5 0 1 1 .2 6.4M5 4v5h5"/></svg>
+  </button>
+</div>
+<svg class="landscape" viewBox="0 0 650 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+<defs>
+<linearGradient id="sky" x2="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#edf0e8"/><stop offset="1" stop-color="#b8cbc4"/></linearGradient>
+<linearGradient id="water" x2="0" y2="1"><stop stop-color="#c2d1cb"/><stop offset="1" stop-color="#789a8f"/></linearGradient>
+<filter id="paper"><feTurbulence type="fractalNoise" baseFrequency=".66" numOctaves="3" stitchTiles="stitch"/></filter>
+<path id="pine" d="M0 34 Q2 10 -2 0 M0 13 Q-7 7 -16 11 Q-10 16 0 15 M0 18 Q8 11 18 16 Q11 21 0 21 M0 24 Q-13 18 -23 23 Q-14 27 0 27"/>
+</defs>
+<rect width="650" height="800" fill="url(#sky)"/>
+<circle cx="453" cy="278" r="58" fill="#e7c5a1" class="sun" />
+<g class="far"><path d="M0 505 215 333q24-20 48 4l83 66 40-20q19-13 45 8l219 130v95H0Z" fill="#a1b3aa"/><path d="m0 552 126-81q26-21 54-4l63 35 97-67q28-19 50-2l118 73 91-54 51 49v141H0Z" fill="#819e93"/><path d="m0 567 90-36q34-15 86 1l59 19 89-24q48-15 91-3l96 28 139-55v111H0Z" fill="#688a7f"/></g>
+<path d="M0 577q156-22 314 0t336-15v238H0Z" fill="url(#water)"/>
+<g class="ripples" fill="none" stroke-linecap="round" stroke="#e3eee4"><path d="M283 602q112 7 219-3M320 619q55 4 123-2M230 647q141 8 241-4M79 677q173 13 236 2M262 720q125 13 281-9M340 735l82 1"/><path opacity=".55" d="M375 588h103M330 630h205M205 691h168M338 765h176"/></g>
+<g class="foreground"><path d="M0 614q56 4 104 23 60 20 111 34-72-5-115 24L0 722Z" fill="#455e56"/><path d="M0 709q62-26 104-30-16 16-104 55Z" fill="#64796a"/><g stroke="#3a594e" stroke-width="2.3" fill="none" stroke-linecap="round" stroke-linejoin="round"><use href="#pine" transform="translate(38 606) scale(2.05)"/><use href="#pine" transform="translate(90 633) scale(1.18)"/><use href="#pine" transform="translate(130 645) scale(.75)"/></g></g>
+<g class="birds" stroke="#465e56" stroke-width="1.05" fill="none"><path d="M359 333q5-3 9 1 4-5 10-2M381 320q5-4 10 1 4-6 10-3M401 333q3-3 8 0 3-4 7-2"/></g>
+<rect width="650" height="800" opacity=".11" filter="url(#paper)" style="mix-blend-mode:multiply"/>
+</svg>
+<h1 id="heading">Still Garden</h1>
+</section>
+<section class="play" aria-label="Sudoku puzzle">
+<div class="play-wrap">
+<div id="board" class="board" role="group" aria-label="Sudoku board" aria-describedby="touch-help"></div>
+<div id="keypad" class="keypad" role="group" aria-label="Choose a number"></div>
+<p id="touch-help" class="sr-only">Choose an empty square or a number. A number chosen first stays selected. Tap it again to clear it.</p>
+<p id="status" role="status" class="sr-only"></p>
+<dialog id="confirmation"><h2>Begin again?</h2><p>Your progress on this first journey will be cleared on this device.</p><form method="dialog"><button value="stay">Keep playing</button><button value="reset">Begin again</button></form></dialog>
+</div>
+</section>
+</main>
+</body>
+</html>

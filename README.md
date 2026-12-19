@@ -1,0 +1,21 @@
+# Still Garden
+
+An owner-private, web-first playtest for a meditative Sudoku journey. This slice has two boards, not the planned 82: touch the first garden stone, complete the child board containing the same 5, and return to the same square with that 5 revealed. Complete the parent at leisure. There is no account state or timer; this browser keeps progress locally. Sound is optional and starts after a user gesture. Audio is an original synthesized pluck/water sketch, not a recording of a Japanese traditional instrument. Reflections and responsive SVG art are original placeholders.
+
+## Structure
+- `dist/puzzles.mjs`: puzzle fixtures and platform-neutral journey rules.
+- `dist/app.mjs`: touch/keyboard UI and local persistence.
+- `dist/sound.mjs`: optional low-volume Web Audio.
+- `test.mjs`: checks unique solution, naked-single solving path and journey logic. Run `node --test test.mjs`.
+
+Design bar: protect concentration. Incorrect entries fade without penalty; a reflection never blocks play; scenery grows without reducing grid legibility. The next design decision is whether the descent and return feel like one continuous experience. The prototype deliberately uses open, short boards to test that before producing the full set or choosing a native wrapper.
+
+## Interaction playtest
+Tap an empty square first for one placement, or tap a palette number first to lock it for repeated placements. Tapping a filled square picks up its number. Tap the locked number again, choose a different number, or press Escape to change modes. Locks are transient and clear between boards; wrong placements do not clear the lock.
+
+A new journey uses the harder set (40 empty squares in the outer board after returning its given, 43 in the pond). An existing save keeps its own puzzle set; Begin again starts the new boards. Automated tests separately check unique completion and the existence of a solving path using only naked and hidden singles.
+
+## Quiet, viewport-sized layout
+The regular play screen has no visible directions, quotes or counters. Sound and restart are compact icon buttons with accessible names. Portrait uses a horizontal keypad; short landscape uses a vertical rail and lets the board fill the available height. Titles and selection feedback cannot move the board.
+
+A keypad digit dims when all nine instances are visible on the current board. It remains a selection/highlighting control, not a disabled button.

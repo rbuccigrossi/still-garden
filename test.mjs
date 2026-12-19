@@ -1,0 +1,110 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {gate,seed,sets,boardFor,given,valueAt,digitCounts,peers,fresh,hydrate,canPlace,select,place,returnToGarden} from './dist/puzzles.mjs';
+import {selection,tapCell,tapDigit} from './dist/selection.mjs';
+
+const numbers=[1,2,3,4,5,6,7,8,9];
+const units=[
+  ...numbers.map(r=>numbers.map(c=>(r-1)*9+c-1)),
+  ...numbers.map(c=>numbers.map(r=>(r-1)*9+c-1)),
+  ...numbers.map(k=>numbers.map(q=>Math.floor((k-1)/3)*27+((k-1)%3)*3+Math.floor((q-1)/3)*9+(q-1)%3))
+];
+const options=(b,i)=>numbers.filter(n=>!b.some((v,j)=>j!==i&&v===n&&peers(i,j)));
+function singles(b){
+  const filled=b.slice();let hiddenSteps=0;
+  while(filled.some(x=>!x)){
+    const candidates=new Map(filled.flatMap((v,i)=>v?[]:[[i,options(filled,i)]]));
+    const naked=[...candidates].find(([,ns])=>ns.length===1);
+    if(naked){filled[naked[0]]=naked[1][0];continue;}
+    const hidden=[];
+    for(const unit of units)for(const digit of numbers){
+      const matches=unit.filter(i=>candidates.get(i)?.includes(digit));
+      if(matches.length===1)hidden.push([matches[0],digit]);
+    }
+    if(!hidden.length)throw new Error('No single available');
+    hidden.sort(([i,a],[j,b])=>i-j||a-b);
+    filled[hidden[0][0]]=hidden[0][1];hiddenSteps++;
+  }
+  return {filled,hiddenSteps};
+}
+function count(b){
+  const i=b.indexOf(0);
+  if(i===-1)return 1;
+  let sum=0;
+  for(const n of options(b,i)){const c=b.slice();c[i]=n;sum+=count(c);if(sum>1)break;}
+  return sum;
+}
+for(const puzzle of Object.keys(sets))for(const mode of ['garden','pond'])test(puzzle+' '+mode+' has a unique solution reachable by singles without notation',()=>{
+  const s=fresh(puzzle), fixture=boardFor(s,mode);
+  for(const unit of units)assert.equal(new Set(unit.map(i=>fixture.solution[i])).size,9);
+  const start=fixture.solution.map((v,i)=>given(s,i,mode)||(mode==='garden'&&i===gate)?v:0);
+  assert.equal(count(start),1);
+  const trace=singles(start);
+  assert.deepEqual(trace.filled,fixture.solution);
+  if(puzzle==='deeper'){assert.equal(fixture.blanks.length,mode==='garden'?40:43);assert.ok(trace.hiddenSteps>0);}
+});
+for(const puzzle of Object.keys(sets))test(puzzle+' descent preserves the matching given and returns focus on reload',()=>{
+  const state=fresh(puzzle);assert.equal(canPlace(state),false);assert.equal(place(state,5),'idle');
+  assert.equal(select(state,gate),'descend');assert.equal(state.mode,'pond');
+  assert.ok(given(state,seed));assert.equal(valueAt(state,seed),boardFor(state,'garden').solution[gate]);
+  assert.equal(returnToGarden(state),false);
+  const i=state.selected,n=boardFor(state).solution[i];assert.equal(place(state,n===9?1:n+1),'wrong');assert.deepEqual(state.pond,{});
+  assert.equal(hydrate(JSON.stringify(state)).mode,'pond');
+  const pond=boardFor(state);
+  for(const i of pond.blanks){select(state,i);assert.equal(place(state,pond.solution[i]),i===pond.blanks.at(-1)?'pond-complete':'placed');}
+  assert.equal(hydrate(JSON.stringify(state)).mode,'garden');assert.equal(hydrate(JSON.stringify(state)).selected,gate);
+  assert.equal(returnToGarden(state),true);assert.equal(state.selected,gate);
+  const garden=boardFor(state);
+  for(const i of garden.blanks){select(state,i);assert.equal(place(state,garden.solution[i]),i===garden.blanks.at(-1)?'garden-complete':'placed');}
+  assert.equal(hydrate(JSON.stringify(state)).finished,true);
+});
+test('saved v1 progress keeps original boards; a fresh journey uses harder boards',()=>{
+  const state=fresh('first');select(state,gate);
+  const i=state.selected,n=boardFor(state).solution[i];place(state,n);
+  delete state.puzzle;
+  const old=hydrate(JSON.stringify(state));
+  assert.equal(old.puzzle,'first');assert.equal(old.pond[i],n);assert.equal(old.mode,'pond');
+  assert.equal(fresh().puzzle,'deeper');
+});
+test('square first places once; number first repeats and switches to a square on unlock',()=>{
+  const s=fresh(), p=selection();
+  assert.equal(tapDigit(s,p,7),'locked');
+  assert.equal(tapCell(s,p,gate),'descend');
+  assert.equal(p.digit,null);assert.equal(p.target,null);
+  const b=boardFor(s),i=b.blanks[0],n=b.solution[i], j=b.blanks.find(k=>k!==i&&b.solution[k]===n);
+  assert.equal(tapCell(s,p,i),'target');assert.equal(tapDigit(s,p,n),'placed');assert.equal(p.digit,null);assert.equal(p.target,null);
+  assert.equal(tapDigit(s,p,n),'locked');
+  assert.equal(tapCell(s,p,j),'placed');assert.equal(p.digit,n);assert.equal(s.pond[j],n);
+  const wrong=b.blanks.find(k=>b.solution[k]!==n);
+  assert.equal(tapCell(s,p,wrong),'wrong');assert.equal(p.digit,n);assert.equal(s.pond[wrong],undefined);
+  assert.equal(tapDigit(s,p,n),'unlocked');assert.equal(tapCell(s,p,wrong),'target');
+  assert.equal(tapDigit(s,p,n),'wrong');assert.equal(p.target,wrong);
+  assert.equal(tapDigit(s,p,b.solution[wrong]),'placed');
+});
+test('tapping either a given or a previously placed number picks up the digit',()=>{
+  const s=fresh(),p=selection();tapCell(s,p,gate);
+  const b=boardFor(s),i=b.blanks[0],n=b.solution[i];
+  assert.equal(tapCell(s,p,seed),'locked');assert.equal(p.digit,5);
+  assert.equal(tapDigit(s,p,n),'locked');assert.equal(p.digit,n);
+  assert.equal(tapCell(s,p,i),'placed');tapDigit(s,p,n);
+  assert.equal(tapCell(s,p,i),'locked');assert.equal(p.digit,n);
+});
+test('completed digits count visible givens and placements, not hidden or wrong values',()=>{
+  const s=fresh(),p=selection(),five=5;
+  const initial=digitCounts(s);
+  assert.equal(initial[five],boardFor(s).solution.filter((n,i)=>n===five&&given(s,i)).length);
+  tapCell(s,p,gate);
+  const pond=boardFor(s), fives=pond.blanks.filter(i=>pond.solution[i]===five);
+  assert.ok(fives.length>0);
+  assert.equal(digitCounts(s)[five],9-fives.length);
+  assert.equal(tapDigit(s,p,five),'locked');
+  const wrong=pond.blanks.find(i=>pond.solution[i]!==five);
+  assert.equal(tapCell(s,p,wrong),'wrong');assert.equal(digitCounts(s)[five],9-fives.length);
+  for(const i of fives)assert.equal(tapCell(s,p,i),'placed');
+  assert.equal(digitCounts(s)[five],9);assert.equal(p.digit,five);
+  assert.equal(tapDigit(s,p,five),'unlocked');
+  assert.equal(tapDigit(s,p,five),'locked');
+  assert.equal(hydrate(JSON.stringify(s)).mode,'pond');
+  assert.equal(digitCounts(hydrate(JSON.stringify(s)))[five],9);
+  assert.ok(digitCounts(fresh())[five]<9);
+});
