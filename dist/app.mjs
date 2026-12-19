@@ -1,11 +1,11 @@
 import {gate,given,valueAt,digitCounts,fresh,hydrate,complete,isGateLocked,returnToGarden,peers} from './puzzles.mjs';
 import {selection,tapCell,tapDigit,clearSelection} from './selection.mjs';
-import {enableSound,muteSound,pluck,cueForMove,touchTick,normalizeMix,setSoundMix,setSoundScene,playPlacement} from './sound.mjs';
+import {enableSound,muteSound,cueForMove,touchTick,normalizeMix,setSoundMix,setSoundScene,playPlacement,setCeremony,ringJourney} from './sound.mjs';
 
 const $=id=>document.getElementById(id), board=$('board'), pad=$('keypad');
 const key='still-garden-journey-v1';
 let state;try {state=hydrate(localStorage.getItem(key));} catch {state=fresh();}
-let sound=false, pending, miss=null, clearMiss=0, toggling=false;
+let sound=false, miss=null, clearMiss=0, toggling=false, card=null;
 const cells=[], digits=[], input=selection();
 for(let i=0;i<81;i++){
   const b=document.createElement('button');b.type='button';b.className='cell';b.dataset.index=i;
@@ -21,6 +21,62 @@ for(let i=1;i<=9;i++){
 const save=()=>{try {localStorage.setItem(key,JSON.stringify(state));} catch {}};
 const focus=i=>cells[i].focus({preventScroll:true});
 const status=message=>{$('status').textContent=message;};
+const quotes={
+  garden:'“You do not have to earn this moment. It is already yours.”',
+  pond:'“There is a world in the pause between one thing and the next.”'
+};
+const cardEl=$('journey-card'), intro=$('journey-intro'), next=$('journey-next');
+const quote=$('journey-quote'), picture=$('journey-art');
+
+function showCard(kind,{ring=true}={}){
+  card=kind;
+  const visible=Boolean(kind), artwork=kind==='art';
+  setCeremony(visible);
+  document.querySelector('.scene').inert=visible;
+  document.querySelector('.play').inert=visible;
+  cardEl.inert=!visible;
+  if(visible){
+    cardEl.dataset.kind=kind;
+    intro.hidden=kind!=='intro';
+    next.hidden=kind==='intro';
+    quote.hidden=artwork;
+    picture.hidden=!artwork;
+    quote.textContent=kind==='quote'?quotes[state.mode]:'';
+    next.setAttribute('aria-label',artwork
+      ?(state.mode==='pond'?'Plum tree and still water. Return to the garden':'Plum tree and still water. Return to the board')
+      :quotes[state.mode]+' Continue to the puzzle');
+  }
+  cardEl.classList.toggle('visible',visible);
+  if(visible){
+    (kind==='intro'?$('begin-journey'):next).focus({preventScroll:true});
+    if(ring&&sound&&kind!=='intro')ringJourney(artwork);
+  }else focus(state.selected);
+}
+
+async function begin(withSound){
+  if(card!=='intro'||toggling)return;
+  toggling=true;
+  try {
+    // Invoke resume directly from this touch, before showing the quote.
+    if(withSound&&!sound)sound=await enableSound(state.mode);
+    if(!withSound&&sound){muteSound();sound=false;}
+    $('sound').setAttribute('aria-pressed',String(sound));
+    showCard('quote');
+  }finally{toggling=false;}
+}
+$('begin-journey').addEventListener('click',()=>begin(true));
+$('begin-silent').addEventListener('click',()=>begin(false));
+next.addEventListener('click',()=>{
+  if(card==='quote'){
+    state.started=true;save();showCard(null);
+  }else if(card==='art'){
+    const pond=state.celebrating==='pond';
+    if(pond&&!returnToGarden(state))return;
+    state.celebrating=null;save();render();showCard(null);
+    status(pond?'Back at the jade square. Five is now a given.':'The outer garden is complete.');
+  }
+});
+
 function render(){
   const {mode,selected,resumed,finished}=state, isPond=mode==='pond', locked=isGateLocked(state);
   const choosing=input.digit!==null;
@@ -39,17 +95,17 @@ function render(){
     const wrong=miss?.index===i&&miss.mode===mode;
     // A wrong digit is temporary feedback, not a placement or an art reveal.
     b.className=['cell',gateway?'gateway':'',n?'filled':'',active?'selected':'',match?'number-match':'',!locked&&input.target!==null&&peers(i,input.target)?'peer':'',wrong?'wrong':''].filter(Boolean).join(' ');
-    b.firstElementChild.textContent=gateway?'◆':wrong?miss.n:(n||'');
+    b.firstElementChild.textContent=gateway?'◈':wrong?miss.n:(n||'');
     b.tabIndex=i===selected?0:-1;
     const index='Row '+(Math.floor(i/9)+1)+', column '+(i%9+1);
-    b.setAttribute('aria-label',gateway?index+', marked stone. Open the Quiet Pond':index+(!n?', empty':', '+n+(started?', given':'')));
+    b.setAttribute('aria-label',gateway?index+', jade clue. Open the Quiet Pond to uncover this number':index+(!n?', empty':', '+n+(started?', given':'')));
     b.setAttribute('aria-pressed',String(active||match));
   });
   const counts=digitCounts(state);
   digits.forEach((b,i)=>{
     const digit=i+1, placed=counts[digit]===9;
     b.classList.toggle('number-complete',placed);
-    b.disabled=solved;
+    b.disabled=solved||locked;
     b.setAttribute('aria-label',placed?`${digit}, all placed`:String(digit));
     b.setAttribute('aria-pressed',String(input.digit===digit));
   });
@@ -57,25 +113,25 @@ function render(){
 const selectionStamp=()=>[state.selected,input.digit,input.target].join(':');
 const tapCue=()=>{if(sound)touchTick();};
 function pick(i){
+  if(card)return;
   clearTimeout(clearMiss);miss=null;
   const before=selectionStamp(), n=input.digit, move=tapCell(state,input,i);
   apply(move,n,before!==selectionStamp());
-  focus(state.selected);
+  if(!card)focus(state.selected);
 }
 function write(n){
+  if(card||isGateLocked(state))return;
   clearTimeout(clearMiss);miss=null;
   const before=selectionStamp(), move=tapDigit(state,input,n);
   apply(move,n,before!==selectionStamp());
-  if(['wrong','placed','pond-complete','garden-complete'].includes(move))focus(state.selected);
+  if(!card&&['wrong','placed','pond-complete','garden-complete'].includes(move))focus(state.selected);
 }
 function apply(move,n,changed){
   if(move==='idle'){render();return;}
   if(sound){
     const cue=cueForMove(move,changed);
     if(cue==='tap')touchTick();
-    if(cue==='descend')pluck(5,'pond',true);
     if(cue==='place')playPlacement(n,state.mode);
-    if(cue==='resolve')pluck(n,state.mode,true);
   }
   if(move==='descend'){
     status('The Quiet Pond. Your starting five is in the first square.');
@@ -87,16 +143,17 @@ function apply(move,n,changed){
     status('That number did not stay.');
     clearMiss=setTimeout(()=>{miss=null;render();},370);return;
   }
-  if(move==='pond-complete'||move==='garden-complete')clearSelection(input);
-  save();render();
-  if(move==='pond-complete'){
-    status('Pond complete. Returning to the outer garden.');
-    pending=setTimeout(()=>{if(returnToGarden(state)){save();render();focus(gate);status('Back at the marked square. Five is now a given.');}},650);
+  const finished=move==='pond-complete'||move==='garden-complete';
+  if(finished){
+    clearSelection(input);
+    state.celebrating=state.mode;
   }
-  if(move==='garden-complete')status('The outer garden is complete.');
+  save();render();
+  if(move==='descend')showCard('quote');
+  if(finished)showCard('art');
 }
 board.addEventListener('keydown',e=>{
-  if(!e.target.matches('.cell')) return;
+  if(card||!e.target.matches('.cell')) return;
   const i=+e.target.dataset.index, row=Math.floor(i/9), col=i%9;
   const next={ArrowUp:row?i-9:i,ArrowDown:row<8?i+9:i,ArrowLeft:col?i-1:i,ArrowRight:col<8?i+1:i}[e.key];
   if(next!==undefined){e.preventDefault();if(next!==state.selected)tapCue();miss=null;state.selected=next;render();focus(next);save();}
@@ -149,6 +206,8 @@ $('cancel-reset').addEventListener('click',()=>{
 $('confirm-reset').addEventListener('click',()=>{
   if(!settings.open||$('reset-panel').hidden)return;
   tapCue();settings.close();
-  clearTimeout(pending);clearTimeout(clearMiss);miss=null;clearSelection(input);state=fresh();save();render();focus(gate);status('A new journey begins at the outer garden.');
+  clearTimeout(clearMiss);miss=null;clearSelection(input);state=fresh();save();render();showCard('intro');
 });
 render();
+if(state.celebrating)showCard('art',{ring:false});
+else if(!state.started)showCard('intro');

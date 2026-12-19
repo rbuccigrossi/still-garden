@@ -43,3 +43,7 @@ The menu pebble opens independent background and click/placement sliders over th
 - Placement: two isolated strikes from [taiko1.aif](https://freesound.org/s/95624/) by whatsanickname4u ([CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)), starting at 2.54 and 4.705 s.
 
 All are from the publicly playable previews. Beds are filtered, level-matched, and stitched with a two-second crossfade into 64-second stereo loops. Both drum strikes keep 1.5 seconds of the recording, including the natural decay. The edits are filtered and peak-matched, with a short fade only after the tail has fallen close to silence. Settings contains accessible credits. The existing selection/menu tap, incorrect-entry tap, transitions, and completion cues are unchanged. Sound still opts in; failed downloads preserve the dry tap and the synthesized placement fallback.
+
+## Journey transitions
+
+A fresh journey offers sound or silence before its first full-screen quote. Each puzzle entrance has an original short reflection and one synthesized chime; the same chime voice marks the completed, unnumbered painting. The jade clue on the outer board opens the Quiet Pond; after solving the pond, tap the painting to return to the same clue, now revealed. The art card is not timed, and remains available if the page reloads before you tap. The ambient recording is ducked while cards are visible. The taiko, touch sounds, and the volume settings are unchanged.

@@ -13,7 +13,7 @@ export const sets=Object.freeze({
 export const gate=0,seed=0;
 export function boardFor(s,mode=s.mode){return sets[s.puzzle][mode];}
 export function given(s,i,mode=s.mode){return !((mode==='garden'&&i===gate)||boardFor(s,mode).blanks.includes(i));}
-export function fresh(puzzle='deeper'){return {v:1,puzzle,mode:'garden',opened:false,finished:false,garden:{},pond:{},selected:gate,resumed:false};}
+export function fresh(puzzle='deeper'){return {v:1,puzzle,mode:'garden',opened:false,started:false,celebrating:null,finished:false,garden:{},pond:{},selected:gate,resumed:false};}
 export function hydrate(raw){
   try{
     const saved=JSON.parse(raw);
@@ -24,9 +24,15 @@ export function hydrate(raw){
       const b=boardFor(s,mode);
       for(const i of b.blanks)if(saved[mode]?.[i]===b.solution[i])s[mode][i]=saved[mode][i];
     }
-    s.resumed=s.opened&&complete(s,'pond');
+    const pondSolved=s.opened&&complete(s,'pond');
+    // Old saves already return to the garden. New saves can hold a solved
+    // pond on its artwork card until the player deliberately continues.
+    const pendingPond=pondSolved&&saved.celebrating==='pond';
+    s.started=saved.started===true||s.opened;
+    s.resumed=pondSolved&&!pendingPond;
     s.mode=s.opened&&!s.resumed?'pond':'garden';
     s.finished=s.resumed&&complete(s,'garden');
+    s.celebrating=pendingPond?'pond':s.finished&&saved.celebrating==='garden'?'garden':null;
     s.selected=s.resumed&&saved.mode==='pond'?gate:Number.isInteger(saved.selected)&&saved.selected>=0&&saved.selected<81?saved.selected:0;
     return s;
   }catch{return fresh();}
@@ -63,7 +69,7 @@ export function place(s,n){
 }
 export function returnToGarden(s){
   if(s.mode!=='pond'||!complete(s,s.mode))return false;
-  s.mode='garden';s.resumed=true;s.selected=gate;return true;
+  s.mode='garden';s.resumed=true;s.celebrating=null;s.selected=gate;return true;
 }
 export function peers(a,b){
   const row=i=>Math.floor(i/9),col=i=>i%9;

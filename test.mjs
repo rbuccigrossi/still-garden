@@ -177,3 +177,42 @@ test('recorded ambience is opt-in, stale tracks never start, and placements use 
     delete globalThis.window;
   }
 });
+
+test('completed pond keeps its artwork card across reload until the player returns',()=>{
+  const s=fresh();
+  s.started=true;
+  select(s,gate);
+  const b=boardFor(s);
+  for(const i of b.blanks){select(s,i);place(s,b.solution[i]);}
+  s.celebrating='pond';
+  const saved=hydrate(JSON.stringify(s));
+  assert.equal(saved.mode,'pond');
+  assert.equal(saved.celebrating,'pond');
+  assert.equal(saved.resumed,false);
+  assert.equal(returnToGarden(saved),true);
+  const garden=hydrate(JSON.stringify(saved));
+  assert.equal(garden.mode,'garden');
+  assert.equal(garden.selected,gate);
+  assert.equal(garden.celebrating,null);
+  assert.equal(valueAt(garden,gate),5);
+});
+
+test('the opening and final artwork persist without accepting bogus celebrations',()=>{
+  assert.equal(fresh().started,false);
+  const freshRound=hydrate(JSON.stringify({...fresh(),started:true,celebrating:'pond'}));
+  assert.equal(freshRound.started,true);
+  assert.equal(freshRound.celebrating,null);
+  const s=fresh();
+  select(s,gate);
+  for(const mode of ['pond','garden']){
+    const b=boardFor(s);
+    for(const i of b.blanks){select(s,i);place(s,b.solution[i]);}
+    if(mode==='pond')returnToGarden(s);
+  }
+  s.celebrating='garden';
+  const finished=hydrate(JSON.stringify(s));
+  assert.equal(finished.celebrating,'garden');
+  finished.celebrating=null;
+  assert.equal(hydrate(JSON.stringify(finished)).finished,true);
+  assert.equal(hydrate(JSON.stringify(finished)).celebrating,null);
+});

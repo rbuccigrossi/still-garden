@@ -4,7 +4,30 @@ let strikes = [], strikesLoading = null, strikeIndex = 0;
 const bedFiles = { garden: 'garden-wind.mp3', pond: 'pond-brook.mp3' };
 const strikeFiles = ['nagado-ring-a.wav', 'nagado-ring-b.wav'];
 export const defaultMix = Object.freeze({ ambience: 70, effects: 75 });
-let mix = defaultMix;
+let mix = defaultMix, ceremony = false;
+
+const bedLevel = () => (ceremony ? .04 : .57) * mix.ambience / defaultMix.ambience;
+export function setCeremony(active) {
+  ceremony = active;
+  ambienceGain?.gain.setTargetAtTime(bedLevel(), ctx.currentTime, .22);
+}
+
+// One soft strike with inharmonic bronze overtones and a long decay.
+export function ringJourney(celebration = false) {
+  if (!enabled || mix.effects === 0 || ctx?.state !== 'running') return;
+  const t=ctx.currentTime, pitch=celebration ? 220 : 196;
+  for (const [ratio,level,duration] of [[1,.078,3.6],[2.01,.033,2.9],[2.76,.019,2.1],[4.05,.010,1.3],[5.42,.004,.7]]) {
+    const voice=ctx.createOscillator(), envelope=ctx.createGain();
+    voice.frequency.value=pitch*ratio;
+    envelope.gain.setValueAtTime(.00005,t);
+    envelope.gain.exponentialRampToValueAtTime(level,t+.023);
+    envelope.gain.exponentialRampToValueAtTime(.00005,t+duration);
+    voice.connect(envelope).connect(effectsGain);
+    voice.onended=()=>{voice.disconnect();envelope.disconnect();};
+    voice.start(t);
+    voice.stop(t+duration+.02);
+  }
+}
 
 export function normalizeMix(values) {
   const clamp = (value, fallback) => typeof value === 'number' && Number.isFinite(value)
@@ -19,7 +42,7 @@ export function normalizeMix(values) {
 export function setSoundMix(values) {
   mix = normalizeMix(values);
   if (ctx && ambienceGain && effectsGain) {
-    ambienceGain.gain.setTargetAtTime(.57 * mix.ambience / defaultMix.ambience, ctx.currentTime, .025);
+    ambienceGain.gain.setTargetAtTime(bedLevel(), ctx.currentTime, .025);
     effectsGain.gain.setTargetAtTime(mix.effects / defaultMix.effects, ctx.currentTime, .025);
     if (mix.ambience > 0) requestBed();
     else cancelBedRequest();
@@ -103,7 +126,7 @@ export async function enableSound(depth = scene) {
       ambienceGain = ctx.createGain();
       effectsGain = ctx.createGain();
       bus.gain.value = 0;
-      ambienceGain.gain.value = .57 * mix.ambience / defaultMix.ambience;
+      ambienceGain.gain.value = bedLevel();
       effectsGain.gain.value = mix.effects / defaultMix.effects;
       ambienceGain.connect(bus);
       effectsGain.connect(bus);
