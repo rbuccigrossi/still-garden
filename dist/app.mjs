@@ -1,6 +1,6 @@
-import {gate,given,valueAt,digitCounts,fresh,hydrate,complete,isGateLocked,returnToGarden,peers} from './puzzles.mjs?v=farewell';
-import {selection,tapCell,tapDigit,clearSelection} from './selection.mjs';
-import {enableSound,muteSound,cueForMove,touchTick,normalizeMix,setSoundMix,setSoundScene,playPlacement,setCeremony,ringJourney} from './sound.mjs';
+import {doorAt,doorReturned,entryDoor,given,valueAt,digitCounts,fresh,hydrate,complete,isGateLocked,returnToGarden,peers} from './puzzles.mjs?v=rain';
+import {selection,tapCell,tapDigit,clearSelection} from './selection.mjs?v=rain';
+import {enableSound,muteSound,cueForMove,touchTick,normalizeMix,setSoundMix,setSoundScene,playPlacement,setCeremony,ringJourney} from './sound.mjs?v=rain';
 
 const $=id=>document.getElementById(id), board=$('board'), pad=$('keypad');
 const key='still-garden-journey-v1';
@@ -21,9 +21,10 @@ for(let i=1;i<=9;i++){
 const save=()=>{try {localStorage.setItem(key,JSON.stringify(state));} catch {}};
 const focus=i=>cells[i].focus({preventScroll:true});
 const status=message=>{$('status').textContent=message;};
-const quotes={
-  garden:'“You do not have to earn this moment. It is already yours.”',
-  pond:'“There is a world in the pause between one thing and the next.”'
+const scenes={
+  garden:{title:'Still Garden',quote:'“You do not have to earn this moment. It is already yours.”'},
+  pond:{title:'Quiet Pond',quote:'“There is a world in the pause between one thing and the next.”'},
+  rain:{title:'Night Rain',quote:'“Even in the dark, the rain finds somewhere to fall.”'}
 };
 const cardEl=$('journey-card'), intro=$('journey-intro'), next=$('journey-next');
 const quote=$('journey-quote'), picture=$('journey-art'), farewell=$('journey-farewell');
@@ -38,6 +39,12 @@ const artworkByScene={
     standard:'lake-biwa-full.webp', desktop:'lake-biwa-full.webp',
     alt:'A pale moon above Lake Biwa, with a mountain slope and a bridge',
     action:'The Autumn Moon at Ishiyama on Lake Biwa. Return to the garden',
+    credit:'Utagawa Hiroshige · ca. 1835 · The Metropolitan Museum of Art'
+  },
+  rain:{
+    standard:'karasaki-full.webp', desktop:'karasaki-full.webp',
+    alt:'Night rain falls over an ancient pine and small boats on Lake Biwa',
+    action:'Night Rain at Karasaki. Return to the garden',
     credit:'Utagawa Hiroshige · ca. 1835 · The Metropolitan Museum of Art'
   }
 };
@@ -69,14 +76,14 @@ function showCard(kind,{ring=true,reveal=false}={}){
     farewell.hidden=kind!=='farewell';
     quote.hidden=artwork;
     picture.hidden=!artwork;
-    quote.textContent=kind==='quote'?quotes[state.mode]:'';
+    quote.textContent=kind==='quote'?scenes[state.mode].quote:'';
     if(!artwork){
       credit.hidden=true;
       next.removeAttribute('aria-describedby');
     }
     next.setAttribute('aria-label',artwork
       ?setArtwork(state.mode)
-      :quotes[state.mode]+' Continue to the puzzle');
+      :scenes[state.mode].quote+' Continue to the puzzle');
   }
   cardEl.classList.toggle('art-reveal',artwork&&reveal);
   cardEl.classList.toggle('visible',visible);
@@ -104,10 +111,20 @@ next.addEventListener('click',()=>{
   if(card==='quote'){
     state.started=true;save();showCard(null);
   }else if(card==='art'){
-    if(state.celebrating==='pond'){
+    const door=entryDoor(state);
+    if(door){
       if(!returnToGarden(state))return;
-      save();render();showCard(null);
-      status('Back at the jade square. Five is now a given.');
+      if(state.finished){
+        state.celebrating=state.mode;
+        save();render();
+        // A doorway may be the last tile. Let the returned board start its own dissolve.
+        cardEl.classList.remove('art-reveal');
+        void cardEl.offsetWidth;
+        showCard('art',{reveal:true});
+      }else{
+        save();render();showCard(null);
+        status('Back at the jade square. '+valueAt(state,door.cell)+' is now in place.');
+      }
     }else if(state.finished){
       state.celebrating='farewell';save();showCard('farewell');
     }
@@ -121,28 +138,35 @@ farewell.addEventListener('click',()=>{
 });
 
 function render(){
-  const {mode,selected,resumed,finished}=state, isPond=mode==='pond', locked=isGateLocked(state);
+  const {mode,selected,finished}=state, locked=isGateLocked(state);
   const choosing=input.digit!==null;
+  const title=scenes[mode].title;
   board.dataset.scene=mode;
-  $('heading').textContent=isPond?'Quiet Pond':'Still Garden';
+  $('heading').textContent=title;
   setSoundScene(mode);
-  board.setAttribute('aria-label',isPond?'Quiet Pond Sudoku board':'Still Garden Sudoku board');
+  board.setAttribute('aria-label',title+' Sudoku board');
   const solved=finished||complete(state,mode);
   board.classList.toggle('solved',solved);
   cells.forEach((b,i)=>{
-    const gateway=!isPond&&i===gate&&locked;
-    const started=given(state,i)||(!isPond&&i===gate&&resumed);
+    const door=doorAt(state,i);
+    const returned=door&&doorReturned(state,door);
+    const gateway=door?.trigger==='clue'&&!returned;
+    const placementDoor=door?.trigger==='placement'&&!locked&&!returned;
+    const started=given(state,i)||(door?.trigger==='clue'&&returned);
     const selectedNow=i===selected;
     const n=valueAt(state,i);
-    const active=input.target===i||(!isPond&&i===gate&&selectedNow);
+    const active=input.target===i||Boolean(door&&selectedNow);
     const match=choosing&&n===input.digit;
     const wrong=miss?.index===i&&miss.mode===mode;
     // A wrong digit is temporary feedback, not a placement or an art reveal.
-    b.className=['cell',gateway?'gateway':'',n?'filled':'',active?'selected':'',match?'number-match':'',!locked&&input.target!==null&&peers(i,input.target)?'peer':'',wrong?'wrong':''].filter(Boolean).join(' ');
+    b.className=['cell',gateway?'gateway':'',placementDoor?'placement-door':'',n?'filled':'',active?'selected':'',match?'number-match':'',!locked&&input.target!==null&&peers(i,input.target)?'peer':'',wrong?'wrong':''].filter(Boolean).join(' ');
     b.firstElementChild.textContent=gateway?'◈':wrong?miss.n:(n||'');
     b.tabIndex=i===selected?0:-1;
     const index='Row '+(Math.floor(i/9)+1)+', column '+(i%9+1);
-    b.setAttribute('aria-label',gateway?index+', jade clue. Open the Quiet Pond to uncover this number':index+(!n?', empty':', '+n+(started?', given':'')));
+    const label=gateway?index+', jade clue. Open '+scenes[door.child].title+' to uncover this number'
+      :placementDoor?index+', empty jade doorway. Place the correct number to enter '+scenes[door.child].title
+      :index+(!n?', empty':', '+n+(started?', given':''));
+    b.setAttribute('aria-label',label);
     b.setAttribute('aria-pressed',String(active||match));
   });
   const counts=digitCounts(state);
@@ -168,7 +192,7 @@ function write(n){
   clearTimeout(clearMiss);miss=null;
   const before=selectionStamp(), move=tapDigit(state,input,n);
   apply(move,n,before!==selectionStamp());
-  if(!card&&['wrong','placed','pond-complete','garden-complete'].includes(move))focus(state.selected);
+  if(!card&&['wrong','placed','child-complete','garden-complete'].includes(move))focus(state.selected);
 }
 function apply(move,n,changed){
   if(move==='idle'){render();return;}
@@ -178,7 +202,8 @@ function apply(move,n,changed){
     if(cue==='place')playPlacement(n,state.mode);
   }
   if(move==='descend'){
-    status('The Quiet Pond. Your starting five is in the first square.');
+    const door=entryDoor(state);
+    status(scenes[state.mode].title+'. Your starting '+valueAt(state,door.seed)+' is in the first square.');
   }
   if(move==='locked')status(`Number ${input.digit} selected.`);
   if(move==='unlocked')status('Number cleared.');
@@ -187,7 +212,7 @@ function apply(move,n,changed){
     status('That number did not stay.');
     clearMiss=setTimeout(()=>{miss=null;render();},370);return;
   }
-  const finished=move==='pond-complete'||move==='garden-complete';
+  const finished=move==='child-complete'||move==='garden-complete';
   if(finished){
     clearSelection(input);
     state.celebrating=state.mode;

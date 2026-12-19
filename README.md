@@ -53,3 +53,9 @@ On tall desktop windows the board, digit text, keypad, and finished painting sca
 ## Quiet Pond artwork
 
 The outer garden keeps its original plum-tree illustration. Quiet Pond uses Utagawa Hiroshige’s [*The Autumn Moon at Ishiyama on Lake Biwa*](https://www.metmuseum.org/art/collection/search/37086), ca. 1835, from The Metropolitan Museum of Art (JP635, Purchase, Joseph Pulitzer Bequest, 1918). The Met designates the scan public domain and provides it under [Open Access / CC0](https://www.metmuseum.org/policies/image-resources). The grid uses a square, lower-contrast crop of the landscape; the completion card shows the whole print with its inscription and margins, in the original aspect ratio, and credits the artist and museum. There is no external image request during play.
+
+### Second doorway
+
+New journeys add Night Rain. After Quiet Pond, the pale jade center tile is still blank: a correct placement opens the child with the same number as a given. Progress restores inside either child; continuing after its artwork returns to the authored parent cell. Existing two-board saves stay on their original boards; use **Menu → Begin again** to start the three-board journey.
+
+Night Rain uses Hiroshige’s [*Night Rain at Karasaki*](https://www.metmuseum.org/art/collection/search/36531), ca. 1835, The Metropolitan Museum of Art (JP52), [Open Access / CC0](https://www.metmuseum.org/policies/image-resources). The board uses a muted square crop and the reveal preserves the complete scan.

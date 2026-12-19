@@ -1,4 +1,4 @@
-import {select,place,canPlace,valueAt,complete} from './puzzles.mjs';
+import {select,place,canPlace,valueAt,complete} from './puzzles.mjs?v=rain';
 
 export const selection=()=>({digit:null,target:null});
 export function clearSelection(p){p.digit=null;p.target=null;}
@@ -10,7 +10,11 @@ export function tapCell(state,p,i){
   const value=valueAt(state,i);
   if(value){p.digit=value;p.target=null;return 'locked';}
   if(!canPlace(state,i))return 'focus';
-  if(p.digit!==null)return place(state,p.digit);
+  if(p.digit!==null){
+    const move=place(state,p.digit);
+    if(move==='descend')clearSelection(p);
+    return move;
+  }
   p.target=i;return 'target';
 }
 export function tapDigit(state,p,n){
@@ -18,7 +22,8 @@ export function tapDigit(state,p,n){
   if(p.target!==null&&canPlace(state,p.target)){
     state.selected=p.target;
     const move=place(state,n);
-    if(move!=='wrong')p.target=null;
+    if(move==='descend')clearSelection(p);
+    else if(move!=='wrong')p.target=null;
     return move;
   }
   p.target=null;

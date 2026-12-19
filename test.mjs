@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {gate,seed,sets,boardFor,given,valueAt,digitCounts,peers,fresh,hydrate,canPlace,select,place,returnToGarden} from './dist/puzzles.mjs';
+import {gate,seed,doorsFor,entryDoor,doorReturned,sets,boardFor,given,valueAt,digitCounts,peers,fresh,hydrate,canPlace,select,place,returnToGarden} from './dist/puzzles.mjs';
 import {cueForMove,normalizeMix,setSoundMix,enableSound,muteSound,setSoundScene,playPlacement} from './dist/sound.mjs';
 import {selection,tapCell,tapDigit} from './dist/selection.mjs';
 
@@ -35,7 +35,7 @@ function count(b){
   for(const n of options(b,i)){const c=b.slice();c[i]=n;sum+=count(c);if(sum>1)break;}
   return sum;
 }
-for(const puzzle of Object.keys(sets))for(const mode of ['garden','pond'])test(puzzle+' '+mode+' has a unique solution reachable by singles without notation',()=>{
+for(const puzzle of Object.keys(sets))for(const mode of Object.keys(sets[puzzle]))test(puzzle+' '+mode+' has a unique solution reachable by singles without notation',()=>{
   const s=fresh(puzzle), fixture=boardFor(s,mode);
   for(const unit of units)assert.equal(new Set(unit.map(i=>fixture.solution[i])).size,9);
   const start=fixture.solution.map((v,i)=>given(s,i,mode)||(mode==='garden'&&i===gate)?v:0);
@@ -44,7 +44,7 @@ for(const puzzle of Object.keys(sets))for(const mode of ['garden','pond'])test(p
   assert.deepEqual(trace.filled,fixture.solution);
   if(puzzle==='deeper'){assert.equal(fixture.blanks.length,mode==='garden'?40:43);assert.ok(trace.hiddenSteps>0);}
 });
-for(const puzzle of Object.keys(sets))test(puzzle+' descent preserves the matching given and returns focus on reload',()=>{
+for(const puzzle of ['first','deeper'])test(puzzle+' descent preserves the matching given and returns focus on reload',()=>{
   const state=fresh(puzzle);assert.equal(canPlace(state),false);assert.equal(place(state,5),'idle');
   assert.equal(select(state,gate),'descend');assert.equal(state.mode,'pond');
   assert.ok(given(state,seed));assert.equal(valueAt(state,seed),boardFor(state,'garden').solution[gate]);
@@ -52,7 +52,7 @@ for(const puzzle of Object.keys(sets))test(puzzle+' descent preserves the matchi
   const i=state.selected,n=boardFor(state).solution[i];assert.equal(place(state,n===9?1:n+1),'wrong');assert.deepEqual(state.pond,{});
   assert.equal(hydrate(JSON.stringify(state)).mode,'pond');
   const pond=boardFor(state);
-  for(const i of pond.blanks){select(state,i);assert.equal(place(state,pond.solution[i]),i===pond.blanks.at(-1)?'pond-complete':'placed');}
+  for(const i of pond.blanks){select(state,i);assert.equal(place(state,pond.solution[i]),i===pond.blanks.at(-1)?'child-complete':'placed');}
   assert.equal(hydrate(JSON.stringify(state)).mode,'garden');assert.equal(hydrate(JSON.stringify(state)).selected,gate);
   assert.equal(returnToGarden(state),true);assert.equal(state.selected,gate);
   const garden=boardFor(state);
@@ -62,10 +62,10 @@ for(const puzzle of Object.keys(sets))test(puzzle+' descent preserves the matchi
 test('saved v1 progress keeps original boards; a fresh journey uses harder boards',()=>{
   const state=fresh('first');select(state,gate);
   const i=state.selected,n=boardFor(state).solution[i];place(state,n);
-  delete state.puzzle;
+  state.v=1;state.opened=true;delete state.openedDoors;delete state.puzzle;
   const old=hydrate(JSON.stringify(state));
   assert.equal(old.puzzle,'first');assert.equal(old.pond[i],n);assert.equal(old.mode,'pond');
-  assert.equal(fresh().puzzle,'deeper');
+  assert.equal(fresh().puzzle,'journey');
 });
 test('square first places once; number first repeats and switches to a square on unlock',()=>{
   const s=fresh(), p=selection();
@@ -118,7 +118,7 @@ test('each meaningful audio outcome picks one cue, and no-op selections stay qui
   assert.equal(cueForMove('wrong',false),'tap');
   assert.equal(cueForMove('placed',false),'place');
   assert.equal(cueForMove('descend'),'descend');
-  assert.equal(cueForMove('pond-complete'),'resolve');
+  assert.equal(cueForMove('child-complete'),'resolve');
   assert.equal(cueForMove('garden-complete'),'resolve');
   assert.equal(cueForMove('idle'),null);
 });
@@ -188,7 +188,7 @@ test('completed pond keeps its artwork card across reload until the player retur
   const saved=hydrate(JSON.stringify(s));
   assert.equal(saved.mode,'pond');
   assert.equal(saved.celebrating,'pond');
-  assert.equal(saved.resumed,false);
+  assert.equal(doorReturned(saved,entryDoor(saved)),false);
   assert.equal(returnToGarden(saved),true);
   const garden=hydrate(JSON.stringify(saved));
   assert.equal(garden.mode,'garden');
@@ -203,7 +203,7 @@ test('only a finished journey can restore the final artwork or farewell',()=>{
   assert.equal(freshRound.started,true);
   assert.equal(freshRound.celebrating,null);
   assert.equal(hydrate(JSON.stringify({...fresh(),celebrating:'farewell'})).celebrating,null);
-  const s=fresh();
+  const s=fresh('deeper');
   select(s,gate);
   for(const mode of ['pond','garden']){
     const b=boardFor(s);
@@ -264,4 +264,56 @@ test('journey chimes are a single low strike with a long tail and obey the sound
     if(oldWindow===undefined)delete globalThis.window;
     else globalThis.window=oldWindow;
   }
+});
+
+test('both authored doors match a given in their child',()=>{
+  const s=fresh();
+  assert.deepEqual(doorsFor(s).map(d=>d.id),['pond-gate','rain-gate']);
+  for(const d of doorsFor(s)){
+    assert.ok(given(s,d.seed,d.child));
+    assert.equal(boardFor(s,d.child).solution[d.seed],boardFor(s,d.parent).solution[d.cell]);
+  }
+});
+
+function withPondReturned(){
+  const s=fresh();select(s,gate);
+  const b=boardFor(s);
+  for(const i of b.blanks){select(s,i);place(s,b.solution[i]);}
+  returnToGarden(s);
+  return s;
+}
+
+test('a correct center placement opens Night Rain from either selection mode, restores it, and returns to the exact tile',()=>{
+  for(const method of ['square-first','number-first']){
+    let s=withPondReturned(), p=selection();
+    const d=doorsFor(s)[1], n=boardFor(s).solution[d.cell];
+    assert.equal(select(s,d.cell),'select');assert.equal(s.mode,'garden');
+    assert.equal(place(s,n===9?1:n+1),'wrong');assert.equal(s.mode,'garden');
+    if(method==='square-first'){assert.equal(tapCell(s,p,d.cell),'target');assert.equal(tapDigit(s,p,n),'descend');}
+    else{assert.equal(tapDigit(s,p,n),'locked');assert.equal(tapCell(s,p,d.cell),'descend');}
+    assert.deepEqual(p,selection());assert.equal(s.mode,'rain');
+    const b=boardFor(s), first=b.blanks[0];
+    assert.equal(place(s,b.solution[first]),'placed');
+    s=hydrate(JSON.stringify(s));
+    assert.equal(s.mode,'rain');assert.equal(valueAt(s,first),b.solution[first]);
+    for(const i of b.blanks.slice(1)){select(s,i);assert.equal(place(s,b.solution[i]),i===b.blanks.at(-1)?'child-complete':'placed');}
+    s.celebrating='rain';s=hydrate(JSON.stringify(s));
+    assert.equal(s.mode,'rain');assert.equal(s.celebrating,'rain');
+    assert.ok(returnToGarden(s));assert.equal(s.selected,d.cell);assert.equal(valueAt(s,d.cell),n);
+    s=hydrate(JSON.stringify(s));assert.equal(s.mode,'garden');assert.equal(s.selected,d.cell);
+    assert.equal(select(s,d.cell),'select');assert.equal(s.mode,'garden');
+  }
+});
+
+test('a doorway can be the final parent placement without skipping the child',()=>{
+  let s=withPondReturned();
+  const d=doorsFor(s)[1], garden=boardFor(s);
+  for(const i of garden.blanks.filter(i=>i!==d.cell)){select(s,i);place(s,garden.solution[i]);}
+  select(s,d.cell);assert.equal(place(s,garden.solution[d.cell]),'descend');assert.equal(s.finished,false);
+  const rain=boardFor(s);
+  for(const i of rain.blanks){select(s,i);place(s,rain.solution[i]);}
+  assert.equal(s.finished,false);
+  assert.ok(returnToGarden(s));assert.equal(s.finished,true);assert.equal(s.mode,'garden');
+  s.celebrating='garden';s=hydrate(JSON.stringify(s));
+  assert.equal(s.finished,true);assert.equal(s.celebrating,'garden');assert.equal(s.selected,d.cell);
 });
