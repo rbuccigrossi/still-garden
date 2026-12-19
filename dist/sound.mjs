@@ -2,7 +2,7 @@ let ctx, bus, ambienceGain, effectsGain;
 let enabled = false, scene = 'garden', activeBed = null, bedRequest = null, failedBed = null;
 let strikes = [], strikesLoading = null, strikeIndex = 0;
 const bedFiles = { garden: 'garden-wind.mp3', pond: 'pond-brook.mp3' };
-const strikeFiles = ['nagado-a.wav', 'nagado-b.wav'];
+const strikeFiles = ['nagado-ring-a.wav', 'nagado-ring-b.wav'];
 export const defaultMix = Object.freeze({ ambience: 70, effects: 75 });
 let mix = defaultMix;
 

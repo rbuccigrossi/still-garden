@@ -160,7 +160,9 @@ test('recorded ambience is opt-in, stale tracks never start, and placements use 
     await flush();
     assert.deepEqual(starts,['pond-brook.mp3']);
     playPlacement(7,'pond');
-    assert.deepEqual(starts,['pond-brook.mp3','nagado-a.wav']);
+    assert.deepEqual(starts,['pond-brook.mp3','nagado-ring-a.wav']);
+    playPlacement(4,'pond');
+    assert.equal(starts.at(-1),'nagado-ring-b.wav');
     muteSound();
     assert.equal(gains[0].value,0);
     await enableSound('pond');
@@ -168,7 +170,7 @@ test('recorded ambience is opt-in, stale tracks never start, and placements use 
     setSoundScene('garden');
     finish(loads.at(-1));
     await flush();
-    assert.deepEqual(starts,['pond-brook.mp3','nagado-a.wav','garden-wind.mp3']);
+    assert.deepEqual(starts,['pond-brook.mp3','nagado-ring-a.wav','nagado-ring-b.wav','garden-wind.mp3']);
   } finally {
     muteSound();
     globalThis.fetch=originalFetch;

@@ -40,6 +40,6 @@ The menu pebble opens independent background and click/placement sliders over th
 
 - Garden: [Soft Wind in the Trees](https://freesound.org/s/751473/) by Borgory (CC0), starting at 27 s.
 - Pond: [stream2.wav](https://freesound.org/s/333987/) by gluckose (CC0), starting at 30 s.
-- Placement: two short edits of [taiko1.aif](https://freesound.org/s/95624/) by whatsanickname4u ([CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)), starting at 2.54 and 4.705 s.
+- Placement: two isolated strikes from [taiko1.aif](https://freesound.org/s/95624/) by whatsanickname4u ([CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)), starting at 2.54 and 4.705 s.
 
-All are from the publicly playable previews. Beds are filtered, level-matched, and stitched with a two-second crossfade into 64-second stereo loops. The two drum excerpts are filtered, faded, and level-matched. Settings contains accessible credits. The existing selection/menu tap, incorrect-entry tap, transitions, and completion cues are unchanged. Sound still opts in; failed downloads preserve the dry tap and the synthesized placement fallback.
+All are from the publicly playable previews. Beds are filtered, level-matched, and stitched with a two-second crossfade into 64-second stereo loops. Both drum strikes keep 1.5 seconds of the recording, including the natural decay. The edits are filtered and peak-matched, with a short fade only after the tail has fallen close to silence. Settings contains accessible credits. The existing selection/menu tap, incorrect-entry tap, transitions, and completion cues are unchanged. Sound still opts in; failed downloads preserve the dry tap and the synthesized placement fallback.
