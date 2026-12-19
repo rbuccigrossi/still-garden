@@ -239,3 +239,17 @@ dialog button.primary{background:#365747;color:#fff7e9;border-color:#365747}
   .number{font-size:clamp(32px,calc(var(--board-size) / 19),80px)}
   .journey-art{width:min(74vw,83dvh,1320px)}
 }
+
+/* The board shows an intentional square crop; the artwork card keeps the entire print. */
+.board[data-scene="pond"]{--tile-art:url('./art/lake-biwa-board.webp')}
+.board[data-scene="pond"] .cell.filled::before{opacity:.55}
+.board[data-scene="pond"].solved .cell.filled::before{opacity:.73}
+.journey-card[data-art="pond"] .journey-art{
+  width:min(calc(100vw - 40px - var(--sl) - var(--sr)),
+    calc((100dvh - 120px - var(--st) - var(--sb)) * 1.446),1500px);
+  aspect-ratio:1500 / 1037;
+}
+.journey-credit{
+  color:#f0e0c4;font-size:clamp(.75rem,1.5vw,1rem);
+  line-height:1.25;max-width:37em;
+}

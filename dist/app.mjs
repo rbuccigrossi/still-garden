@@ -27,6 +27,33 @@ const quotes={
 };
 const cardEl=$('journey-card'), intro=$('journey-intro'), next=$('journey-next');
 const quote=$('journey-quote'), picture=$('journey-art');
+const desktopArt=$('journey-desktop-art'), credit=$('journey-credit');
+const artworkByScene={
+  garden:{
+    standard:'quiet-pond.webp', desktop:'quiet-pond-desktop.webp',
+    alt:'An ink painting of a plum tree leaning over still water',
+    action:'Plum tree and still water. Return to the board'
+  },
+  pond:{
+    standard:'lake-biwa-full.webp', desktop:'lake-biwa-full.webp',
+    alt:'A pale moon above Lake Biwa, with a mountain slope and a bridge',
+    action:'The Autumn Moon at Ishiyama on Lake Biwa. Return to the garden',
+    credit:'Utagawa Hiroshige · ca. 1835 · The Metropolitan Museum of Art'
+  }
+};
+
+function setArtwork(scene){
+  const art=artworkByScene[scene];
+  cardEl.dataset.art=scene;
+  desktopArt.srcset='./art/'+art.desktop;
+  picture.src='./art/'+art.standard;
+  picture.alt=art.alt;
+  credit.textContent=art.credit||'';
+  credit.hidden=!art.credit;
+  if(art.credit)next.setAttribute('aria-describedby','journey-credit');
+  else next.removeAttribute('aria-describedby');
+  return art.action;
+}
 
 function showCard(kind,{ring=true}={}){
   card=kind;
@@ -42,8 +69,12 @@ function showCard(kind,{ring=true}={}){
     quote.hidden=artwork;
     picture.hidden=!artwork;
     quote.textContent=kind==='quote'?quotes[state.mode]:'';
+    if(!artwork){
+      credit.hidden=true;
+      next.removeAttribute('aria-describedby');
+    }
     next.setAttribute('aria-label',artwork
-      ?(state.mode==='pond'?'Plum tree and still water. Return to the garden':'Plum tree and still water. Return to the board')
+      ?setArtwork(state.mode)
       :quotes[state.mode]+' Continue to the puzzle');
   }
   cardEl.classList.toggle('visible',visible);
@@ -80,6 +111,7 @@ next.addEventListener('click',()=>{
 function render(){
   const {mode,selected,resumed,finished}=state, isPond=mode==='pond', locked=isGateLocked(state);
   const choosing=input.digit!==null;
+  board.dataset.scene=mode;
   $('heading').textContent=isPond?'Quiet Pond':'Still Garden';
   setSoundScene(mode);
   board.setAttribute('aria-label',isPond?'Quiet Pond Sudoku board':'Still Garden Sudoku board');
