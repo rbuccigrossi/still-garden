@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {gate,seed,doorsFor,entryDoor,doorReturned,sets,boardFor,given,valueAt,digitCounts,peers,fresh,hydrate,canPlace,select,place,returnToGarden} from './dist/puzzles.mjs';
-import {cueForMove,normalizeMix,setSoundMix,enableSound,muteSound,setSoundScene,playPlacement} from './dist/sound.mjs';
+import {cueForMove,normalizeMix,setSoundMix,enableSound,muteSound,setSoundScene,playPlacement,setCeremony} from './dist/sound.mjs';
 import {selection,tapCell,tapDigit} from './dist/selection.mjs';
 
 const numbers=[1,2,3,4,5,6,7,8,9];
@@ -131,7 +131,7 @@ test('volume settings load independently, allow zero and reject invalid stored d
   assert.doesNotThrow(()=>setSoundMix({ambience:14,effects:0}));
 });
 
-test('recorded ambience is opt-in, stale tracks never start, and placement notes ring in order and reset after a pause',async()=>{
+test('recorded ambience is opt-in, stale tracks never start, and placement notes progress after long pauses and across scene cards',async()=>{
   const loads=[],starts=[],gains=[],rates=[],ended=[];
   let clock;
   const param=()=>({value:0,setTargetAtTime(n){this.value=n;},setValueAtTime(n){this.value=n;},linearRampToValueAtTime(n){this.value=n;},cancelAndHoldAtTime(){}});
@@ -160,15 +160,19 @@ test('recorded ambience is opt-in, stale tracks never start, and placement notes
     loads.filter(x=>['vibraphone-c5.mp3','deep-taiko.mp3'].includes(x.file)).forEach(finish);
     await flush();
     assert.deepEqual(starts,['pond-brook.mp3']);
-    for(let i=0;i<6;i++){clock.currentTime+=.3;playPlacement();}
+    for(const seconds of [.3,.3,2,6,12,.3]){clock.currentTime+=seconds;playPlacement();}
     assert.deepEqual(rates.map(rate=>Math.round(rate*524.5*100)/100),[466.16,523.25,622.25,783.99,698.46,466.16]);
     assert.equal(ended.length,0,'rapid placements must not cut off old notes');
-    clock.currentTime+=2;
+    clock.currentTime+=10;
     playPlacement();
-    assert.equal(rates.at(-1),466.16/524.5);
+    assert.equal(rates.at(-1),523.25/524.5);
+    setCeremony(true);
+    setCeremony(false);
+    playPlacement();
+    assert.equal(rates.at(-1),622.25/524.5);
     setSoundMix({ambience:70,effects:0});
     playPlacement();
-    assert.equal(rates.length,7);
+    assert.equal(rates.length,8);
     setSoundMix({ambience:70,effects:75});
     muteSound();
     assert.equal(gains[0].value,0);
@@ -177,7 +181,7 @@ test('recorded ambience is opt-in, stale tracks never start, and placement notes
     setSoundScene('garden');
     finish(loads.at(-1));
     await flush();
-    assert.deepEqual(starts,['pond-brook.mp3',...Array(7).fill('vibraphone-c5.mp3'),'garden-wind.mp3']);
+    assert.deepEqual(starts,['pond-brook.mp3',...Array(8).fill('vibraphone-c5.mp3'),'garden-wind.mp3']);
   } finally {
     muteSound();
     globalThis.fetch=originalFetch;

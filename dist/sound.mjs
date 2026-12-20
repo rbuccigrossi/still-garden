@@ -7,13 +7,7 @@ const cueBuffers = new Map(), cueLoads = new Set();
 // B♭4 → C5 → E♭5 → G5 → F5. The tempo comes from the player.
 const phrase = [466.16, 523.25, 622.25, 783.99, 698.46];
 const samplePitch = 524.5;
-const phraseGap = 1.7;
-let phraseIndex = 0, lastPlacement = -Infinity, ringingNotes = 0;
-
-function resetPhrase() {
-  phraseIndex = 0;
-  lastPlacement = -Infinity;
-}
+let phraseIndex = 0, ringingNotes = 0;
 
 function playRecording(buffer, rate = 1, gain = 1, onEnd = () => {}) {
   const source = ctx.createBufferSource(), voiceGain = ctx.createGain();
@@ -31,7 +25,6 @@ let mix = defaultMix, ceremony = false;
 const bedLevel = () => (ceremony ? .04 : .57) * mix.ambience / defaultMix.ambience;
 export function setCeremony(active) {
   ceremony = active;
-  if (active) resetPhrase();
   ambienceGain?.gain.setTargetAtTime(bedLevel(), ctx.currentTime, .22);
 }
 
@@ -189,17 +182,15 @@ export async function enableSound(depth) {
 
 export function muteSound() {
   enabled = false;
-  resetPhrase();
   cancelBedRequest();
   if (ctx && bus) bus.gain.setTargetAtTime(0, ctx.currentTime, .05);
 }
 
 export function playPlacement() {
   if (!enabled || mix.effects === 0 || ctx?.state !== 'running') return;
-  if (ctx.currentTime - lastPlacement > phraseGap) resetPhrase();
+  // Advance on placement, not on a timer, so there is no hurry to find a move.
   const pitch = phrase[phraseIndex];
   phraseIndex = (phraseIndex + 1) % phrase.length;
-  lastPlacement = ctx.currentTime;
   if (cueBuffers.has('vibes')) {
     // Don't choke a previous note. Give each additional attack a little less
     // energy so a burst doesn't turn into a sudden change in volume.
