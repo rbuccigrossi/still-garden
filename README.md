@@ -76,3 +76,7 @@ node --test test.mjs tools/author-journey.test.mjs
 ```
 
 Pass an optional seed to draft a different set. The JSON is an editorial starting point, not a runtime asset: the live five-board playtest and existing saves are unchanged. Keep accepted boards and doorway IDs stable once published. Curate the puzzles by feel before assigning artwork, quotes, and credits. The route test confirms that different jade choices allow earlier ordinary placements; it does not promise a deduction from a completely blank board.
+
+#### Optional sparser playtest candidates
+
+`tools/sparse-playtest.json` contains four trials based on the *current* children, without changing their solutions or link digits. Starting digits drop from 38 → 23 (Quiet Pond), 39 → 27 (Night Rain), 45 → 24 (Evening Snow), and 43 → 25 (Returning Geese). Each has exactly one solution and a naked/hidden singles path. The three already-symmetric boards retain half-turn symmetry; Quiet Pond's current clue layout is not symmetric. These are playtest candidates, not difficulty labels or changes to the live build. Try Returning Geese first: it loses 18 clues, but the checked solve path leans less heavily on hidden singles than the other three.

@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { authorJourney, singleMoves, solutionCount, solveBySingles } from './author-journey.mjs';
+import { readFileSync } from 'node:fs';
+import { sets } from '../dist/puzzles.mjs';
+
+const sparsePlaytest = JSON.parse(readFileSync(new URL('./sparse-playtest.json', import.meta.url), 'utf8'));
 
 const pack = authorJourney();
 const parse = text => [...text].map(Number);
@@ -63,4 +67,25 @@ test('different routes can make a forced ordinary placement before finishing all
     assert.equal(visible.join(''), pack.parent.solution);
   }
   assert.ok(firstOrdinarySquares.size > 1);
+});
+
+test('sparse playtest candidates keep the original solutions and matching doorway digits', () => {
+  const expected = { pond: 23, rain: 27, snow: 24, geese: 25 };
+  for (const [name, givens] of Object.entries(sparsePlaytest)) {
+    const original = sets.wander[name];
+    const board = parse(givens);
+    assert.equal(board.length, 81);
+    assert.equal(board.filter(Boolean).length, expected[name], name);
+    assert.notEqual(board[0], 0, name);
+    assert.ok(board.every((n, cell) => !n ||
+      (!original.blanks.includes(cell) && n === original.solution[cell])), name);
+    if (name !== 'pond') {
+      assert.ok(board.every((n, cell) => Boolean(n) === Boolean(board[80 - cell])), name);
+    }
+    assert.equal(solutionCount(board), 1, name);
+    const trace = solveBySingles(board);
+    assert.deepEqual(trace.board, original.solution, name);
+    assert.ok(trace.hiddenSteps > 0, name);
+  }
+  assert.deepEqual(Object.keys(sparsePlaytest), Object.keys(expected));
 });
