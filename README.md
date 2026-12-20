@@ -18,6 +18,10 @@ Each jade blossom holds a hidden clue. Open any one, solve the smaller puzzle, a
 
 [Phone view](docs/portrait.webp) · [Completed print](docs/painting.webp) · [Art and sound credits](dist/credits.html)
 
+### Install as a web app
+
+From the HTTPS site, open Safari’s Share menu on iPhone and choose **Add to Home Screen** (leave **Open as Web App** on if shown). In Chrome on Android, open the menu and choose **Add to home screen → Install**. On desktop Chrome or Edge, use the browser’s **Install** option. The installed game opens in its own window and still needs a connection.
+
 ## License and credits
 
 Still Garden’s original project code is available under the [MIT License](LICENSE). This grant covers the software, not its bundled artwork, audio recordings, or original reflections. No license for reuse of the original reflections or project artwork (including generated illustrations and textures) is granted by the software license. Third-party artwork and recordings retain the terms listed in the [art and sound credits](dist/credits.html); the vendored Three.js code retains its [own MIT notice](dist/vendor/three/LICENSE).

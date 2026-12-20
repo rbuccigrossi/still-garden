@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <title>Still Garden</title>
+  <defs>
+    <linearGradient id="sand" x2="1" y2="1"><stop stop-color="#f3e7cf"/><stop offset="1" stop-color="#cbb392"/></linearGradient>
+    <linearGradient id="porcelain" x2="1" y2="1"><stop stop-color="#fff8e6"/><stop offset="1" stop-color="#d9c8a8"/></linearGradient>
+    <linearGradient id="jade" x2="1" y2="1"><stop stop-color="#5f9b7a"/><stop offset="1" stop-color="#245647"/></linearGradient>
+    <rect id="tile" width="77" height="77" rx="12"/>
+  </defs>
+  <path fill="url(#sand)" d="M0 0h512v512H0z"/>
+  <g fill="none" stroke="#96744e" stroke-width="5" opacity=".32">
+    <path d="M-45 193C49 175 77 31 262 41S419 87 561 3M-45 220C71 195 97 53 256 64S433 110 561 27M-45 247C93 217 116 75 253 86S438 130 561 51"/>
+    <path d="M-35 489c150 16 144-49 295-49s198 64 297-77M-35 515c165 16 161-52 295-52s199 66 297-76M-35 541c167 17 166-54 295-54s214 63 297-74"/>
+  </g>
+  <g transform="translate(256 256) scale(1.18) translate(-256 -256)">
+    <rect x="118" y="126" width="276" height="276" rx="27" fill="#725c45" opacity=".28"/>
+    <rect x="118" y="118" width="276" height="276" rx="27" fill="#214638"/>
+    <g fill="url(#porcelain)">
+      <use href="#tile" x="132" y="132"/><use href="#tile" x="218" y="132"/><use href="#tile" x="304" y="132"/>
+      <use href="#tile" x="132" y="218"/><use href="#tile" x="304" y="218"/>
+      <use href="#tile" x="132" y="304"/><use href="#tile" x="218" y="304"/><use href="#tile" x="304" y="304"/>
+    </g>
+    <use href="#tile" x="218" y="218" fill="url(#jade)"/>
+    <path d="M233 270c14-1 23-25 35-28 6-2 12-1 17 2-16 2-22 28-38 32-6 1-11 0-14-6Z" fill="#e0eccb"/>
+  </g>
+</svg>
