@@ -388,3 +388,23 @@ test('fresh journeys pick all four sparse children without changing old saves or
     assert.equal(lighter.solution[seed],boardFor(recent,door.parent).solution[cell]);
   }
 });
+
+test('the pacing walk keeps Returning Geese as a control and changes three children',()=>{
+  const pacing=hydrate(null,'pace'), normal=hydrate(null);
+  assert.equal(normal.puzzle,'sparse');
+  assert.equal(pacing.puzzle,'pace');
+  assert.equal(hydrate(JSON.stringify(pacing),'pace').puzzle,'pace');
+  assert.equal(hydrate(JSON.stringify(normal)).puzzle,'sparse');
+  assert.deepEqual(boardFor(pacing,'garden'),boardFor(normal,'garden'));
+  assert.deepEqual(boardFor(pacing,'geese'),boardFor(normal,'geese'));
+  for(const door of doorsFor(pacing)){
+    const child=boardFor(pacing,door.child);
+    if(door.child!=='geese'){
+      assert.notDeepEqual(child.solution,boardFor(normal,door.child).solution);
+      const blanks=new Set(child.blanks);
+      assert.ok(child.blanks.every(i=>blanks.has(80-i)));
+    }
+    assert.ok(given(pacing,door.seed,door.child));
+    assert.equal(child.solution[door.seed],boardFor(pacing,door.parent).solution[door.cell]);
+  }
+});
