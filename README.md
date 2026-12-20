@@ -69,3 +69,7 @@ Evening Snow uses [*Evening Snow on Hira, Lake Biwa*](https://www.metmuseum.org/
 ### Sparser playtest
 
 A fresh journey (or **Menu → Begin again…**) keeps the free-order outer garden and uses four less-filled versions of its children: Quiet Pond starts with 23 digits, Night Rain 27, Evening Snow 24, and Returning Geese 25. Each still solves with naked and hidden singles and keeps its original solution, link digit, artwork, and quote. Existing saves continue using their original puzzles.
+
+### Optional pacing walk
+
+Open the same site with `?playtest=pace` to try three alternate child boards alongside the exact Returning Geese board from the sparser playtest. The comparison has its own save and restart; regular play, the outer board, scenes, artwork and sound remain unchanged. The authoring trial used the availability of forced moves along several singles-only solve paths to pick contrasting boards. That number is not a player difficulty rating. Keep the play screen free of counters and hints while comparing how the boards feel.

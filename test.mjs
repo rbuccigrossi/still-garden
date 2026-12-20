@@ -388,3 +388,59 @@ test('fresh journeys pick all four sparse children without changing old saves or
     assert.equal(lighter.solution[seed],boardFor(recent,door.parent).solution[cell]);
   }
 });
+
+test('the pacing walk keeps Returning Geese as a control and changes three children',()=>{
+  const pacing=hydrate(null,'pace'), normal=hydrate(null);
+  assert.equal(normal.puzzle,'sparse');
+  assert.equal(pacing.puzzle,'pace');
+  assert.equal(hydrate(JSON.stringify(pacing),'pace').puzzle,'pace');
+  assert.equal(hydrate(JSON.stringify(normal)).puzzle,'sparse');
+  assert.deepEqual(boardFor(pacing,'garden'),boardFor(normal,'garden'));
+  assert.deepEqual(boardFor(pacing,'geese'),boardFor(normal,'geese'));
+  for(const door of doorsFor(pacing)){
+    const child=boardFor(pacing,door.child);
+    if(door.child!=='geese'){
+      assert.notDeepEqual(child.solution,boardFor(normal,door.child).solution);
+      const blanks=new Set(child.blanks);
+      assert.ok(child.blanks.every(i=>blanks.has(80-i)));
+    }
+    assert.ok(given(pacing,door.seed,door.child));
+    assert.equal(child.solution[door.seed],boardFor(pacing,door.parent).solution[door.cell]);
+  }
+});
+
+test('a relocated anchor is announced at its actual row and column',async()=>{
+  const {startingClueMessage}=await import('./dist/progress.mjs');
+  const s=fresh('pace');
+  const pond=doorsFor(s).find(d=>d.child==='pond');
+  assert.equal(select(s,pond.cell),'descend');
+  assert.equal(startingClueMessage('Quiet Pond',valueAt(s,pond.seed),pond.seed),
+    'Quiet Pond. Your starting 5 is in row 6, column 3.');
+});
+
+test('progress round trips mid-child and before art return; denied writes preserve in-memory play',async()=>{
+  const {saveProgress}=await import('./dist/progress.mjs');
+  const s=fresh('pace'), door=doorsFor(s).find(d=>d.child==='pond');
+  const storage=new Map(), acquire=()=>({setItem:(key,value)=>storage.set(key,value)});
+  select(s,door.cell);
+  const b=boardFor(s), focus=b.blanks[0];
+  select(s,focus);
+  assert.equal(place(s,b.solution[focus]),'placed');
+  assert.equal(saveProgress(acquire,'trial',s),true);
+  const resumed=hydrate(storage.get('trial'),'pace');
+  assert.equal(resumed.mode,door.child);
+  assert.equal(resumed.selected,focus);
+  assert.equal(valueAt(resumed,focus),b.solution[focus]);
+  for(const cell of b.blanks.slice(1)){select(resumed,cell);place(resumed,b.solution[cell]);}
+  resumed.celebrating=resumed.mode;
+  const denied=()=>({setItem(){throw new Error('Denied');}});
+  assert.equal(saveProgress(denied,'trial',resumed),false);
+  assert.equal(saveProgress(()=>{throw new Error('Unavailable');},'trial',resumed),false);
+  assert.equal(hydrate(storage.get('trial'),'pace').celebrating,null);
+  assert.equal(saveProgress(acquire,'trial',resumed),true);
+  const fromArt=hydrate(storage.get('trial'),'pace');
+  assert.equal(fromArt.celebrating,door.child);
+  assert.ok(returnToGarden(fromArt));
+  assert.equal(fromArt.selected,door.cell);
+  assert.equal(valueAt(fromArt,door.cell),b.solution[door.seed]);
+});

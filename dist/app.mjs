@@ -1,10 +1,14 @@
-import {doorAt,doorReturned,entryDoor,given,valueAt,digitCounts,fresh,hydrate,complete,isGateLocked,isFreeOrder,returnToGarden,peers} from './puzzles.mjs?v=sparse';
-import {selection,tapCell,tapDigit,clearSelection} from './selection.mjs?v=sparse';
+import {doorAt,doorReturned,entryDoor,given,valueAt,digitCounts,fresh,hydrate,complete,isGateLocked,isFreeOrder,returnToGarden,peers} from './puzzles.mjs?v=pace';
+import {saveProgress,startingClueMessage} from './progress.mjs?v=resume';
+import {selection,tapCell,tapDigit,clearSelection} from './selection.mjs?v=pace';
 import {enableSound,muteSound,cueForMove,touchTick,normalizeMix,setSoundMix,setSoundScene,playPlacement,setCeremony,ringJourney} from './sound.mjs?v=rain';
 
 const $=id=>document.getElementById(id), board=$('board'), pad=$('keypad');
-const key='still-garden-journey-v1';
-let state;try {state=hydrate(localStorage.getItem(key));} catch {state=fresh();}
+// The comparison has its own progress; opening it never replaces the garden.
+const pacingTrial=new URLSearchParams(location.search).get('playtest')==='pace';
+const initialPuzzle=pacingTrial?'pace':'sparse';
+const key=pacingTrial?'still-garden-pacing-v1':'still-garden-journey-v1';
+let state;try {state=hydrate(localStorage.getItem(key),initialPuzzle);} catch {state=fresh(initialPuzzle);}
 let sound=false, miss=null, clearMiss=0, toggling=false, card=null;
 const cells=[], digits=[], input=selection();
 for(let i=0;i<81;i++){
@@ -18,7 +22,12 @@ for(let i=0;i<81;i++){
 for(let i=1;i<=9;i++){
   const b=document.createElement('button');b.type='button';b.className='number';b.textContent=i;b.addEventListener('click',()=>write(i));pad.append(b);digits.push(b);
 }
-const save=()=>{try {localStorage.setItem(key,JSON.stringify(state));} catch {}};
+const notice=$('save-notice');
+function save(){
+  const saved=saveProgress(()=>localStorage,key,state);
+  const message=saved?'':'Progress isn’t saving on this device. Keep this tab open to continue.';
+  if(notice.textContent!==message)notice.textContent=message;
+}
 const focus=i=>cells[i].focus({preventScroll:true});
 const status=message=>{$('status').textContent=message;};
 const scenes={
@@ -217,7 +226,7 @@ function apply(move,n,changed){
   }
   if(move==='descend'){
     const door=entryDoor(state);
-    status(scenes[state.mode].title+'. Your starting '+valueAt(state,door.seed)+' is in the first square.');
+    status(startingClueMessage(scenes[state.mode].title,valueAt(state,door.seed),door.seed));
   }
   if(move==='locked')status(`Number ${input.digit} selected.`);
   if(move==='unlocked')status('Number cleared.');
@@ -289,7 +298,7 @@ $('cancel-reset').addEventListener('click',()=>{
 $('confirm-reset').addEventListener('click',()=>{
   if(!settings.open||$('reset-panel').hidden)return;
   tapCue();settings.close();
-  clearTimeout(clearMiss);miss=null;clearSelection(input);state=fresh();save();render();showCard('intro');
+  clearTimeout(clearMiss);miss=null;clearSelection(input);state=fresh(initialPuzzle);save();render();showCard('intro');
 });
 render();
 if(state.celebrating==='farewell')showCard('farewell');
