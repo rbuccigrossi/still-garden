@@ -1,5 +1,6 @@
 import {doorAt,doorReturned,entryDoor,given,valueAt,digitCounts,fresh,hydrate,complete,isGateLocked,isFreeOrder,returnToGarden,peers} from './puzzles.mjs?v=82';
-import {saveProgress,compareAndSave,startingClueMessage} from './progress.mjs?v=82';
+import {compareAndSave,startingClueMessage} from './progress.mjs?v=82';
+import {backupSummary,makeBackup,maxBackupBytes,parseBackup} from './backup.mjs';
 import {fullScenes} from './full-scenes.mjs?v=82';
 import {selection,tapCell,tapDigit,clearSelection} from './selection.mjs?v=82';
 import {enableSound,muteSound,cueForMove,touchTick,normalizeMix,setSoundMix,setSoundScene,playPlacement,setCeremony,ringJourney} from './sound.mjs?v=yo-vibes-3';
@@ -9,6 +10,7 @@ const $=id=>document.getElementById(id), board=$('board'), pad=$('keypad');
 const params=new URLSearchParams(location.search);
 const fullJourney=params.get('journey')==='full'||!['pace','short'].includes(params.get('playtest'));
 const pacingTrial=params.get('playtest')==='pace'&&!fullJourney;
+const journeyType=fullJourney?'full':pacingTrial?'pace':'short';
 const initialPuzzle=fullJourney?'full':pacingTrial?'pace':'sparse';
 const key=fullJourney?'still-garden-full-v1':pacingTrial?'still-garden-pacing-v1':'still-garden-journey-v1';
 let state,knownSnapshot;
@@ -42,16 +44,11 @@ function showSaveStatus(outcome){
   if(notice.textContent!==message)notice.textContent=message;
 }
 function save(){
-  if(!fullJourney){
-    showSaveStatus(saveProgress(()=>localStorage,key,state)?'saved':'failed');
-    return;
-  }
   const result=compareAndSave(()=>localStorage,key,knownSnapshot,state);
   if(result.outcome==='saved')knownSnapshot=result.raw;
   showSaveStatus(result.outcome);
 }
 function checkForOtherSave(){
-  if(!fullJourney)return;
   try {
     if(localStorage.getItem(key)!==(knownSnapshot??null))showSaveStatus('conflict');
   } catch {showSaveStatus('failed');}
@@ -402,27 +399,101 @@ for(const channel of ['ambience','effects']){
     tapCue();
   });
 }
-const settings=$('settings');
-function showResetPanel(confirming){
-  $('volume-panel').hidden=confirming;
-  $('reset-panel').hidden=!confirming;
-  $('settings-title').textContent=confirming?'Begin again?':'Garden settings';
+const settings=$('settings'), backupFile=$('progress-file'), backupStatus=$('backup-status');
+let pendingRestore=null, readRequest=0, backupFromIntro=false;
+const panels={
+  settings:['volume-panel','Garden settings'],
+  reset:['reset-panel','Begin again?'],
+  backup:['backup-panel','Progress backup'],
+  restore:['restore-panel','Restore this journey?']
+};
+function showPanel(panel){
+  for(const [name,[id]] of Object.entries(panels))$(id).hidden=name!==panel;
+  $('settings-title').textContent=panels[panel][1];
+  backupStatus.textContent='';
 }
-$('menu').addEventListener('click',()=>{
-  if(settings.open||traveling)return;
-  showResetPanel(false);settings.showModal();tapCue();
-});
+function openSettings(panel){
+  if(settings.open||traveling||toggling)return;
+  backupFromIntro=card==='intro';
+  showPanel(panel);settings.showModal();tapCue();
+  if(panel==='backup')$('choose-progress').focus();
+}
+$('menu').addEventListener('click',()=>openSettings('settings'));
+$('intro-restore').addEventListener('click',()=>openSettings('backup'));
 $('close-settings').addEventListener('click',()=>{tapCue();settings.close();});
+settings.addEventListener('close',()=>{
+  ++readRequest;pendingRestore=null;backupFile.value='';
+  backupStatus.textContent='';
+});
 $('ask-reset').addEventListener('click',()=>{
-  showResetPanel(true);$('cancel-reset').focus();tapCue();
+  showPanel('reset');$('cancel-reset').focus();tapCue();
 });
 $('cancel-reset').addEventListener('click',()=>{
-  showResetPanel(false);$('ask-reset').focus();tapCue();
+  showPanel('settings');$('ask-reset').focus();tapCue();
 });
 $('confirm-reset').addEventListener('click',()=>{
   if(!settings.open||$('reset-panel').hidden)return;
   tapCue();settings.close();
   clearTimeout(clearMiss);miss=null;clearSelection(input);state=fresh(initialPuzzle);save();render();showCard('intro');
+});
+
+$('open-backups').addEventListener('click',()=>{
+  showPanel('backup');$('download-progress').focus();tapCue();
+});
+$('close-backups').addEventListener('click',()=>{
+  ++readRequest;pendingRestore=null;tapCue();
+  if(backupFromIntro){settings.close();return;}
+  showPanel('settings');$('open-backups').focus();
+});
+$('download-progress').addEventListener('click',()=>{
+  tapCue();
+  const file=new Blob([makeBackup(state,journeyType)],{type:'application/json'});
+  const url=URL.createObjectURL(file), link=document.createElement('a');
+  link.hidden=true;link.href=url;
+  link.download='still-garden-'+journeyType+'-'+new Date().toISOString().slice(0,10)+'.json';
+  document.body.append(link);link.click();link.remove();
+  // Some browsers finish resolving an external download after this click.
+  setTimeout(()=>URL.revokeObjectURL(url),60000);
+  backupStatus.textContent='Backup prepared. Check your downloads.';
+});
+$('choose-progress').addEventListener('click',()=>{
+  backupStatus.textContent='';backupFile.value='';backupFile.click();tapCue();
+});
+backupFile.addEventListener('change',async()=>{
+  const file=backupFile.files?.[0], request=++readRequest;
+  backupFile.value='';pendingRestore=null;
+  if(!file)return;
+  if(file.size>maxBackupBytes){backupStatus.textContent='This file is too large to be a Still Garden backup.';return;}
+  let text;
+  try {text=await file.text();}
+  catch {if(settings.open&&request===readRequest)backupStatus.textContent='Could not read that backup file.';return;}
+  if(!settings.open||request!==readRequest||$('backup-panel').hidden)return;
+  try{
+    pendingRestore=parseBackup(text,journeyType);
+    $('restore-summary').textContent=backupSummary(pendingRestore);
+    showPanel('restore');$('cancel-restore').focus();
+  } catch(error){backupStatus.textContent=error.message;}
+});
+$('cancel-restore').addEventListener('click',()=>{
+  pendingRestore=null;showPanel('backup');$('choose-progress').focus();tapCue();
+});
+$('confirm-restore').addEventListener('click',()=>{
+  if(!settings.open||$('restore-panel').hidden||!pendingRestore)return;
+  const result=compareAndSave(()=>localStorage,key,knownSnapshot,pendingRestore);
+  if(result.outcome!=='saved'){
+    backupStatus.textContent=result.outcome==='conflict'
+      ?'Another tab saved this journey. Reload and try again.'
+      :'The device would not save this backup. Your current journey was not changed.';
+    return;
+  }
+  state=pendingRestore;pendingRestore=null;knownSnapshot=result.raw;
+  clearTimeout(clearMiss);miss=null;clearSelection(input);
+  tapCue();settings.close();
+  showSaveStatus('saved');
+  render();
+  showCard(state.celebrating==='farewell'?'farewell':state.celebrating?'art':state.started?null:'intro',{ring:false});
+  notice.textContent='Journey restored.';
+  setTimeout(()=>{if(notice.textContent==='Journey restored.')notice.textContent='';},3500);
 });
 render();
 if(state.celebrating==='farewell')showCard('farewell');

@@ -11,8 +11,8 @@
 <link rel="manifest" href="./site.webmanifest">
 <link rel="icon" type="image/svg+xml" href="./icons/still-garden.svg">
 <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
-<link rel="stylesheet" href="./style.css?v=ios-vh-1">
-<script type="module" src="./app.mjs?v=3d-quote-cover-2"></script>
+<link rel="stylesheet" href="./style.css?v=progress-files-1">
+<script type="module" src="./app.mjs?v=progress-files-1"></script>
 <script type="module" src="./viewport.mjs?v=ios-vh-1"></script>
 </head>
 <body>
@@ -36,6 +36,8 @@
 <p id="touch-help" class="sr-only">Open a jade blossom to uncover a clue. Choose an empty square or a number. A number chosen first stays selected. Tap it again to clear it.</p>
 <p id="status" role="status" class="sr-only"></p>
 <p id="save-notice" role="status" class="save-notice"></p>
+</div>
+</section>
 <dialog id="settings" aria-labelledby="settings-title">
   <h2 id="settings-title">Garden settings</h2>
   <div id="volume-panel">
@@ -65,6 +67,7 @@
     </details>
     <div class="settings-actions">
       <a href="./credits.html" target="_blank" rel="noopener">Artwork &amp; sound credits</a>
+      <button id="open-backups" type="button">Progress backup…</button>
       <button id="ask-reset" type="button">Begin again…</button>
       <button id="close-settings" class="primary" type="button" autofocus>Done</button>
     </div>
@@ -76,9 +79,25 @@
       <button id="cancel-reset" class="primary" type="button">Cancel</button>
     </div>
   </div>
+  <div id="backup-panel" hidden>
+    <p>Move your journey to another device with a JSON file. Sound settings stay on this device.</p>
+    <div class="settings-actions">
+      <button id="download-progress" type="button">Download progress</button>
+      <button id="choose-progress" type="button">Choose backup file…</button>
+      <button id="close-backups" class="primary" type="button">Back</button>
+    </div>
+    <input id="progress-file" type="file" accept=".json,.txt,application/json,text/plain" hidden>
+  </div>
+  <div id="restore-panel" hidden>
+    <p id="restore-summary"></p>
+    <p>Restore this file and replace the current journey on this device?</p>
+    <div class="settings-actions">
+      <button id="confirm-restore" type="button">Replace progress</button>
+      <button id="cancel-restore" class="primary" type="button">Cancel</button>
+    </div>
+  </div>
+  <p id="backup-status" role="status" class="backup-status"></p>
 </dialog>
-</div>
-</section>
 <section id="journey-card" class="journey-card" aria-label="Journey transition" inert>
   <div id="journey-intro" class="journey-intro" hidden>
     <img class="plum-seal" alt="" src="./art/plum.svg">
@@ -86,6 +105,7 @@
     <p>A Sudoku journey</p>
     <button id="begin-journey" type="button">Begin your journey</button>
     <button id="begin-silent" type="button">Begin without sound</button>
+    <button id="intro-restore" type="button" aria-haspopup="dialog" aria-controls="settings">Restore progress…</button>
   </div>
   <button id="journey-next" class="journey-next" type="button" hidden>
     <span id="journey-title"></span>
