@@ -6,11 +6,11 @@ The following are the generation prompts.
 
 ## [sand-portrait.webp](../dist/art/sand-portrait.webp)
 
-> undefined
+> Use case: photorealistic-natural. A full bleed tall PORTRAIT 9:19 mobile game background photo. Camera is directly vertically ABOVE a miniature Japanese dry zen garden, looking straight down. Frame completely filled with fine warm ivory champagne beige sand with tactile individual grains, organically hand-raked flowing parallel curved furrows close together like waves, forming concentric ripples hugging two groups of stones. At the very TOP centered at 47% across and 10% down, a cluster of 3 Japanese river stones, smooth oval flattened dark charcoal rock with delicate white quartz veins, one smaller mottled tan rock and one tiny dark pebble. Another similar but different cluster at the very BOTTOM centered 50% across and 91% down. The largest pebble in each group spans 23% of image width. All stones fully within top 17% and bottom 16% of frame. Entire middle two thirds of picture empty of any objects except for the raked sand. Beautiful soft morning daylight from upper left, realistic soft cast shadows, deep sharp focus, rich high resolution tactile textures. ONLY sand and stones, NO lettering, NO tiles, NO board, no game pieces, no plants, no frame, no horizon.
 
 ## [sand-landscape.webp](../dist/art/sand-landscape.webp)
 
-> undefined
+> Use case: photorealistic-natural. Make a full bleed LANDSCAPE 16:9 3840x2160 background photograph for a meditation game. Camera looks directly vertically DOWN at a miniature Japanese dry zen garden. Edge to edge fine pale warm ivory beige sand with tactile grains, organically hand-raked flowing close parallel curved furrows, sweeping across the whole frame like waves, forming concentric ripples hugging two small groups of realistic natural Japanese river stones. Left group centered at x=13%, y=35%, a beautiful smooth oval flattened dark charcoal boulder with delicate white quartz veins, one smaller mottled tan stone, one tiny dark pebble. Right group centered at x=87%, y=70%, a different arrangement of three similar pebbles. Each largest rock about 10% of image width. The entire middle 60% of frame must be entirely sand and curving raked lines. Soft warm daylight from upper left, delicate believable contact shadows lower right, richly detailed, serene, luminous but not blown out, macro photographic realism, deep focus. ONLY sand and two groups of stones, no plants, no lettering, no game components, no border, no frame, no horizon, no tools.
 
 ## [jade.webp](../dist/art/jade.webp)
 
