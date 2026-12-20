@@ -2,14 +2,36 @@ import {ambienceFor, bedFiles} from './ambience.mjs?v=1';
 
 let ctx, bus, ambienceGain, effectsGain;
 let enabled = false, scene = 'garden', activeBed = null, bedRequest = null, failedBed = null;
-let strikes = [], strikesLoading = null, strikeIndex = 0;
-const strikeFiles = ['nagado-ring-a.wav', 'nagado-ring-b.wav'];
+const cueFiles = { vibes: 'vibraphone-c5.mp3', taiko: 'deep-taiko.mp3' };
+const cueBuffers = new Map(), cueLoads = new Set();
+// B♭4 → C5 → E♭5 → G5 → F5. The tempo comes from the player.
+const phrase = [466.16, 523.25, 622.25, 783.99, 698.46];
+const samplePitch = 524.5;
+const phraseGap = 1.7;
+let phraseIndex = 0, lastPlacement = -Infinity, ringingNotes = 0;
+
+function resetPhrase() {
+  phraseIndex = 0;
+  lastPlacement = -Infinity;
+}
+
+function playRecording(buffer, rate = 1, gain = 1, onEnd = () => {}) {
+  const source = ctx.createBufferSource(), voiceGain = ctx.createGain();
+  voiceGain.gain.value = gain;
+  source.buffer = buffer;
+  source.playbackRate.value = rate;
+  source.connect(voiceGain).connect(effectsGain);
+  source.onended = () => { source.disconnect(); voiceGain.disconnect(); onEnd(); };
+  source.start();
+}
+
 export const defaultMix = Object.freeze({ ambience: 70, effects: 75 });
 let mix = defaultMix, ceremony = false;
 
 const bedLevel = () => (ceremony ? .04 : .57) * mix.ambience / defaultMix.ambience;
 export function setCeremony(active) {
   ceremony = active;
+  if (active) resetPhrase();
   ambienceGain?.gain.setTargetAtTime(bedLevel(), ctx.currentTime, .22);
 }
 
@@ -28,6 +50,10 @@ const bellModes = [
 ];
 export function ringJourney(celebration = false) {
   if (!enabled || mix.effects === 0 || ctx?.state !== 'running') return;
+  if (celebration && cueBuffers.has('taiko')) {
+    playRecording(cueBuffers.get('taiko'));
+    return;
+  }
   const t=ctx.currentTime+.015, pitch=celebration ? 146.83 : 130.81;
   for (const [ratio,level,attack,duration] of bellModes) {
     const voice=ctx.createOscillator(), envelope=ctx.createGain();
@@ -59,7 +85,7 @@ export function setSoundMix(values) {
     effectsGain.gain.setTargetAtTime(mix.effects / defaultMix.effects, ctx.currentTime, .025);
     if (mix.ambience > 0) requestBed();
     else cancelBedRequest();
-    if (enabled && mix.effects > 0) loadStrikes();
+    if (enabled && mix.effects > 0) loadCues();
   }
 }
 
@@ -123,11 +149,14 @@ export function setSoundScene(depth) {
   requestBed();
 }
 
-function loadStrikes() {
-  if (strikesLoading || strikes.length) return;
-  strikesLoading = Promise.allSettled(strikeFiles.map(file => decode(file))).then(results => {
-    strikes = results.filter(result => result.status === 'fulfilled').map(result => result.value);
-  }).finally(() => { strikesLoading = null; });
+function loadCues() {
+  for (const [name, file] of Object.entries(cueFiles)) {
+    if (cueLoads.has(name) || cueBuffers.has(name)) continue;
+    cueLoads.add(name);
+    decode(file).then(buffer => cueBuffers.set(name, buffer))
+      .catch(() => { /* Optional audio: generated cues cover a missing sample. */ })
+      .finally(() => cueLoads.delete(name));
+  }
 }
 
 export async function enableSound(depth) {
@@ -153,43 +182,42 @@ export async function enableSound(depth) {
     failedBed = null;
     if (depth !== undefined) setSoundScene(depth);
     requestBed();
-    if (mix.effects > 0) loadStrikes();
+    if (mix.effects > 0) loadCues();
     return true;
   } catch { return false; }
 }
 
 export function muteSound() {
   enabled = false;
+  resetPhrase();
   cancelBedRequest();
   if (ctx && bus) bus.gain.setTargetAtTime(0, ctx.currentTime, .05);
 }
 
-export function playPlacement(digit, depth) {
-  if (!enabled || !ctx || ctx.state !== 'running') return;
-  // An optional recording must never delay input or remove the fallback cue.
-  if (!strikes.length) {
-    pluck(digit, depth);
+export function playPlacement() {
+  if (!enabled || mix.effects === 0 || ctx?.state !== 'running') return;
+  if (ctx.currentTime - lastPlacement > phraseGap) resetPhrase();
+  const pitch = phrase[phraseIndex];
+  phraseIndex = (phraseIndex + 1) % phrase.length;
+  lastPlacement = ctx.currentTime;
+  if (cueBuffers.has('vibes')) {
+    // Don't choke a previous note. Give each additional attack a little less
+    // energy so a burst doesn't turn into a sudden change in volume.
+    const gain = 1 / Math.sqrt(1 + .4 * ringingNotes++);
+    playRecording(cueBuffers.get('vibes'), pitch / samplePitch, gain, () => ringingNotes--);
     return;
   }
-  const source = ctx.createBufferSource();
-  source.buffer = strikes[strikeIndex++ % strikes.length];
-  source.connect(effectsGain);
-  source.start();
-}
-export function pluck(digit,depth='garden',resolve=false) {
-  if(!ctx||ctx.state!=='running') return;
-  const scale=[0,2,5,7,9], base=depth==='pond'?261.63:220, f=base*2**(scale[(digit-1)%5]/12);
-  const t=ctx.currentTime+.008;
-  for(const [m,g,span] of [[1,.067,.78],[2.013,.023,.34],[3.04,.009,.23],[4.08,.004,.13]]) {
-    const o=ctx.createOscillator(), a=ctx.createGain();
-    o.frequency.value=f*m;
-    a.gain.setValueAtTime(.0001,t);a.gain.exponentialRampToValueAtTime(g,t+.009);a.gain.exponentialRampToValueAtTime(.0001,t+span);
-    o.connect(a).connect(effectsGain);o.start(t);o.stop(t+span+.02);
-  }
-  if(resolve){
-    const o=ctx.createOscillator(), a=ctx.createGain(), start=t+.13;
-    o.frequency.value=f*1.5;a.gain.setValueAtTime(.0001,start);a.gain.exponentialRampToValueAtTime(.031,start+.04);a.gain.exponentialRampToValueAtTime(.0001,start+1.1);
-    o.connect(a).connect(effectsGain);o.start(start);o.stop(start+1.12);
+  // Match the pitch and gesture while the optional sample is still loading.
+  const t = ctx.currentTime + .008;
+  for (const [ratio, gain, decay] of [[1, .046, 1.3], [4.01, .006, .24]]) {
+    const voice = ctx.createOscillator(), envelope = ctx.createGain();
+    voice.frequency.value = pitch * ratio;
+    envelope.gain.setValueAtTime(.00005, t);
+    envelope.gain.exponentialRampToValueAtTime(gain, t + .012);
+    envelope.gain.exponentialRampToValueAtTime(.00005, t + decay);
+    voice.connect(envelope).connect(effectsGain);
+    voice.onended = () => { voice.disconnect(); envelope.disconnect(); };
+    voice.start(t); voice.stop(t + decay + .02);
   }
 }
 
@@ -206,7 +234,7 @@ export function cueForMove(move, changed = true) {
 export function touchTick() {
   if (!ctx || ctx.state !== 'running') return;
   const start = ctx.currentTime;
-  // A quiet, dry temporary tap. Keep it separate from the existing placement voice.
+  // A quiet, dry temporary tap. Keep it separate from the melodic placement voice.
   for (const [frequency, peak, end] of [[565, .028, .063], [1080, .008, .041]]) {
     const oscillator = ctx.createOscillator();
     const envelope = ctx.createGain();

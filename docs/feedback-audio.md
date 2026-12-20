@@ -1,0 +1,5 @@
+# Feedback audio
+- Ordinary correct placements use B♭4, C5, E♭5, G5, F5 in order, independent of the digit. A 1.7-second pause or a scene card starts a fresh phrase. There is no speed reward. Notes ring over one another with progressively quieter new attacks while earlier voices are active.
+- One C5 soft-mallet sample (Freesound #593540, jonwalter43, CC0) is rate-shifted from its measured ~524.5 Hz. The MP3 has fixed −13 dB gain and a final 104 ms fade at the end of its original 8.2-second tail.
+- Artwork reveal uses a single deep taiko strike (Freesound #584131, tarane468, CC BY 4.0), leaving the quote-card bronze bell, door-entry routing, reveal timing and save restoration unchanged. The taiko MP3 has fixed −13 dB gain, 30 ms less lead-in, and short edge fades. Its strongest partial is ~41 Hz; evaluate on phone speakers and headphones before deciding whether it needs EQ.
+- The game still starts silent, respects the effects slider, and provides quiet generated fallbacks if a recording is unavailable.

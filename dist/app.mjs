@@ -2,7 +2,7 @@ import {doorAt,doorReturned,entryDoor,given,valueAt,digitCounts,fresh,hydrate,co
 import {saveProgress,compareAndSave,startingClueMessage} from './progress.mjs?v=82';
 import {fullScenes} from './full-scenes.mjs?v=82';
 import {selection,tapCell,tapDigit,clearSelection} from './selection.mjs?v=82';
-import {enableSound,muteSound,cueForMove,touchTick,normalizeMix,setSoundMix,setSoundScene,playPlacement,setCeremony,ringJourney} from './sound.mjs?v=scene-beds-1';
+import {enableSound,muteSound,cueForMove,touchTick,normalizeMix,setSoundMix,setSoundScene,playPlacement,setCeremony,ringJourney} from './sound.mjs?v=yo-vibes-1';
 
 const $=id=>document.getElementById(id), board=$('board'), pad=$('keypad');
 // Keep the 82-board campaign independent of both short playtests.
@@ -312,7 +312,7 @@ function apply(move,n,changed){
   if(sound){
     const cue=cueForMove(move,changed);
     if(cue==='tap')touchTick();
-    if(cue==='place')playPlacement(n,state.mode);
+    if(cue==='place')playPlacement();
   }
   if(move==='descend'){
     const door=entryDoor(state);
