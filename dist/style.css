@@ -141,6 +141,8 @@ dialog button.primary{background:#365747;color:#fff7e9;border-color:#365747}
   color:#fff5dd;opacity:0;visibility:hidden;pointer-events:none;
   transition:opacity .54s ease,visibility 0s linear .54s;
 }
+/* A fully visible quote must cover even the brightest porcelain tiles. */
+.journey-card[data-kind=quote]{background-color:#102722}
 .journey-card.visible[data-kind=intro]{transition:none}
 .journey-card.visible{opacity:1;visibility:visible;pointer-events:auto;transition-delay:0s}
 .journey-card.visible.loading-art{opacity:0;transition:none}
