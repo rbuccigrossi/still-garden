@@ -13,16 +13,16 @@ Each jade blossom holds a hidden clue. Open any one, solve the smaller puzzle, a
 - Tap or click an empty tile, then choose a digit. Choose a digit first to keep using it, or pick up a number from a painted tile. Select the same digit again to clear it.
 - Use arrow keys to move, **Enter** or **Space** to choose the focused tile, **1–9** to enter a number, and **Escape** to clear a selection. Use **Tab** to reach other controls.
 - A mistake fades away. A correct placement flips the porcelain to show its part of the picture. After the final turn, the complete unnumbered artwork fades in and stays until you continue.
-- **Menu → Animations** follows your device by default. Choose **On** for 3D flips and artwork fades or **Off** to reveal each piece immediately. The game remembers this choice separately from puzzle progress.
+- Tile flips and artwork fades play automatically, even when system animations are turned off.
 - Progress stays in the same browser profile and origin. The default game and `?journey=full` use the existing full campaign save. The old five-board and pacing playtests are at `?playtest=short` and `?playtest=pace`, each with its original save key.
 
 [Phone view](docs/portrait.webp) · [Completed print](docs/painting.webp) · [Art and sound credits](dist/credits.html)
 
 ## Rendering and tests
 
-Three.js r180 and its [MIT license](dist/vendor/three/LICENSE) are included so play requires no CDN or build step. The rounded box add-on imports the local module. Each WebGL 2 mesh aligns with a native button. The renderer redraws on changes and during animations. Without WebGL 2 the same buttons show CSS surfaces and the same puzzle art. Reduced motion skips the turn and dissolve. See [the garden material notes](docs/materials.md) for the texture sources.
+Three.js r180 and its [MIT license](dist/vendor/three/LICENSE) are included so play requires no CDN or build step. The rounded box add-on imports the local module. Each WebGL 2 mesh aligns with a native button. The renderer redraws on changes and during animations. Without WebGL 2 the same buttons show CSS surfaces and the same puzzle art. See [the garden material notes](docs/materials.md) for the texture sources.
 
-Run `node --test test.mjs full.test.mjs` using a modern Node.js release. For browser coverage, install Playwright and Chromium in your development environment, then run `node tools/check-browser.cjs`. Set `BROWSER_CHANNEL=msedge` to use Edge, `GARDEN_FULL=1` to play every board with reduced motion after the animated tests, and optionally `GARDEN_SHOTS` to a directory for screenshots. Tests use an isolated profile and a local server.
+Run `node --test test.mjs full.test.mjs` using a modern Node.js release. For browser coverage, install Playwright and Chromium in your development environment, then run `node tools/check-browser.cjs`. Set `BROWSER_CHANNEL=msedge` to use Edge, `GARDEN_FULL=1` to play every board with shortened artwork fades after the real-time tests, and optionally `GARDEN_SHOTS` to a directory for screenshots. Tests use an isolated profile and a local server.
 
 ## Earlier development notes
 

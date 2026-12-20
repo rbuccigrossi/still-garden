@@ -32,24 +32,6 @@ for(let i=1;i<=9;i++){
   const b=document.createElement('button');b.type='button';b.className='number';b.textContent=i;b.style.setProperty('--grain',i*12+'%');b.addEventListener('click',()=>write(i));pad.append(b);digits.push(b);
 }
 const wrap=board.parentElement;
-const systemMotion=matchMedia('(prefers-reduced-motion: reduce)');
-const animations=$('animations'), motionKey='still-garden-animations-v1';
-try {
-  const saved=localStorage.getItem(motionKey);
-  if(saved==='on'||saved==='off')animations.value=saved;
-} catch {}
-let reduceMotion;
-function syncMotion(){
-  animations.options[0].textContent=systemMotion.matches?'System (off)':'System (on)';
-  reduceMotion=animations.value==='system'?systemMotion.matches:animations.value==='off';
-  document.documentElement.classList.toggle('reduced-motion',reduceMotion);
-}
-syncMotion();
-systemMotion.addEventListener('change',syncMotion);
-animations.addEventListener('change',()=>{
-  syncMotion();
-  try {localStorage.setItem(motionKey,animations.value);} catch {}
-});
 let updateTiles,traveling=false,paintingReady=false,cardVersion=0;
 const notice=$('save-notice');
 function showSaveStatus(outcome){
@@ -180,7 +162,7 @@ function showCard(kind,{ring=true,reveal=false}={}){
     }).then(()=>{
       if(version!==cardVersion)return;
       cardEl.classList.remove('loading-art');
-      if(reveal&&!reduceMotion){
+      if(reveal){
         cardEl.classList.add('art-reveal');
         const fade=cardEl.getAnimations().find(a=>a.animationName==='reveal-artwork');
         if(fade){
@@ -221,7 +203,7 @@ next.addEventListener('click',()=>{
       if(!returnToGarden(state))return;
       if(state.finished)state.celebrating='garden';
       save();
-      render({index:door.cell,jade:door.trigger==='clue',delay:reduceMotion?0:380});
+      render({index:door.cell,jade:door.trigger==='clue',delay:380});
       showCard(null);
       status('Back at the garden square. '+valueAt(state,door.cell)+' is now in place.');
       if(state.finished){
@@ -229,7 +211,7 @@ next.addEventListener('click',()=>{
         setTimeout(()=>{
           traveling=false;
           showCard('art',{reveal:true});
-        },reduceMotion?0:1080);
+        },1080);
       }
     }else if(state.finished){
       state.celebrating='farewell';save();showCard('farewell');
@@ -250,7 +232,6 @@ function tileURL(mode){
   return './art/'+file;
 }
 function refreshTiles(url,flip){
-  if(reduceMotion)flip=null;
   if(flip){
     const cell=cells[flip.index];
     cell.getAnimations().forEach(a=>a.cancel());
@@ -366,7 +347,7 @@ function apply(move,n,changed){
       traveling=false;
       showCard('quote');
       render();
-    },placed&&!reduceMotion?640:0);
+    },placed?640:0);
     return;
   }
   render(move==='placed'||finished?{index:state.selected}:null);

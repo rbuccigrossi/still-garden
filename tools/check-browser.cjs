@@ -25,57 +25,44 @@ async function checkTileFace(browser,url){
   const page=await browser.newPage({viewport:{width:976,height:580},reducedMotion:'reduce'});
   const tile=page.locator('.cell').nth(75);
   const loaded=()=>page.waitForSelector('.is-3d .tiles',{state:'visible'});
-  async function face(target=tile){
+  async function face(){
     await page.mouse.move(1,1);
     await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))));
-    const {x,y,width,height}=await target.boundingBox();
-    return page.screenshot({clip:{x:x+width*.2,y:y+height*.2,width:width*.6,height:height*.6}});
+    return page.screenshot({clip});
   }
+  // An old saved "off" preference must not override the game's animation.
+  await page.addInitScript(()=>localStorage.setItem('still-garden-animations-v1','off'));
   await page.goto(url);
+  assert.equal(await page.locator('#animations').count(),0);
   await page.click('#begin-journey');
   await page.click('#journey-next');
   await page.locator('.cell').first().click();
   await page.click('#journey-next');
   await loaded();
+  await page.waitForSelector('#journey-card',{state:'hidden'});
+  const {x,y,width,height}=await tile.boundingBox();
+  const clip={x:x+width*.2,y:y+height*.2,width:width*.6,height:height*.6};
   const blank=await face();
   await page.locator('.number').first().click();
+  await page.clock.install({time:new Date('2026-01-01T00:00:00Z')});
+  await page.clock.pauseAt(new Date('2026-01-01T00:00:01Z'));
   await tile.click();
   assert.equal(await tile.textContent(),'1');
   await page.keyboard.press('Escape');
+  await page.mouse.move(1,1);
+  await page.clock.runFor(300);
+  const midway=await page.screenshot({clip});
+  await page.clock.runFor(400);
+  await page.clock.resume();
   const placed=await face();
+  assert.ok(!blank.equals(midway)&&!midway.equals(placed),'tile turns with OS animations disabled');
   await page.reload();
   await loaded();
   const restored=await face();
   assert.ok(!blank.equals(restored),'restored tile should show artwork');
   assert.ok(placed.equals(restored),'the painted 1 should be visible before reloading');
-  await page.click('#menu');
-  assert.equal(await page.locator('#animations option:checked').textContent(),'System (off)');
-  await page.selectOption('#animations','on');
-  await page.click('#close-settings');
-  await page.reload();
-  await loaded();
-  assert.equal(await page.inputValue('#animations'),'on');
-  // Check that opting in restores the 3D turn under the same system preference.
-  const first=page.locator('.cell').first();
-  const before=await face(first);
-  const {x,y,width,height}=await first.boundingBox();
-  await page.clock.install({time:new Date('2026-01-01T00:00:00Z')});
-  await page.clock.pauseAt(new Date('2026-01-01T00:00:01Z'));
-  await page.evaluate(()=>{
-    document.querySelector('.cell').click();
-    document.querySelectorAll('.number')[7].click();
-  });
-  await page.clock.runFor(300);
-  const midway=await page.screenshot({clip:{x:x+width*.2,y:y+height*.2,width:width*.6,height:height*.6}});
-  await page.clock.runFor(400);
-  await page.clock.resume();
-  const after=await face(first);
-  assert.ok(!before.equals(midway)&&!midway.equals(after)&&!before.equals(after),'flip shows three distinct frames');
-  await page.reload();
-  await loaded();
-  assert.ok(after.equals(await face(first)),'animated placement ends on the painted face');
   await page.close();
-  console.log('Instant and animated WebGL placements match the restored paintings');
+  console.log('WebGL flip plays with OS animations disabled and matches the restored painting');
 }
 
 async function check(browser,url){
@@ -169,6 +156,7 @@ async function check(browser,url){
   },first);
   await page.waitForTimeout(750);
   await capture('nearly-done');
+  await page.emulateMedia({reducedMotion:'reduce'});
   await cell(80).click();await digit(+first.solution[80]).click();
   await page.waitForSelector('.art-reveal');
   await next.click();
@@ -213,7 +201,6 @@ async function check(browser,url){
   await page.waitForTimeout(650);await capture('complete');
   console.log('Final child, garden painting, farewell and completed board passed');
 
-  await page.emulateMedia({reducedMotion:'reduce'});
   await page.addInitScript(()=>{
     const original=HTMLCanvasElement.prototype.getContext;
     HTMLCanvasElement.prototype.getContext=function(type,...args){
@@ -227,9 +214,10 @@ async function check(browser,url){
   assert.match(await page.textContent('#heading'),/Quiet Pond/);
   if(process.env.GARDEN_FULL){
     // A second route, starting from a fresh save. Go through every quote,
-    // placement, print and return in the browser, with animations disabled.
+    // placement, print and return. Shorten only the test's artwork holds.
     await page.evaluate(k=>localStorage.removeItem(k),key);
     await page.goto(url);await page.click('#begin-silent');await next.click();
+    await page.addStyleTag({content:'.journey-card.visible.art-reveal{animation-duration:20ms;animation-delay:0s}'});
     for(const door of campaign.doors){
       await page.evaluate(({cell,trigger,digit})=>{
         document.querySelectorAll('.cell')[cell].click();

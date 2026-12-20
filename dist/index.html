@@ -7,8 +7,8 @@
 <meta name="description" content="A quiet Sudoku journey through a garden.">
 <title>Still Garden · A Sudoku journey</title>
 <link rel="icon" type="image/svg+xml" href="./art/plum.svg">
-<link rel="stylesheet" href="./style.css?v=3d2">
-<script type="module" src="./app.mjs?v=3d2"></script>
+<link rel="stylesheet" href="./style.css?v=3d3">
+<script type="module" src="./app.mjs?v=3d3"></script>
 </head>
 <body>
 <main>
@@ -34,14 +34,6 @@
 <dialog id="settings" aria-labelledby="settings-title">
   <h2 id="settings-title">Garden settings</h2>
   <div id="volume-panel">
-    <div class="volume">
-      <label for="animations">Animations</label>
-      <select id="animations">
-        <option value="system">System</option>
-        <option value="on">On</option>
-        <option value="off">Off</option>
-      </select>
-    </div>
     <div class="volume">
       <label for="ambience-volume">Background sound</label><output id="ambience-level" for="ambience-volume"></output>
       <input id="ambience-volume" type="range" min="0" max="100" step="1">
@@ -73,7 +65,7 @@
     </div>
   </div>
   <div id="reset-panel" hidden>
-    <p>Clear your puzzle progress on this device? Your sound and animation settings will stay.</p>
+    <p>Clear your puzzle progress on this device? Your sound settings will stay.</p>
     <div class="settings-actions">
       <button id="confirm-reset" type="button">Begin again</button>
       <button id="cancel-reset" class="primary" type="button">Cancel</button>
