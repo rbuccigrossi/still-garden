@@ -18,6 +18,10 @@ Each jade blossom holds a hidden clue. Open any one, solve the smaller puzzle, a
 
 [Phone view](docs/portrait.webp) · [Completed print](docs/painting.webp) · [Art and sound credits](dist/credits.html)
 
+### Transfer progress between devices
+
+Open **Menu → Progress backup → Download progress** to save a JSON file. On another device, choose **Restore progress** from the title screen or **Menu → Progress backup → Restore backup file…**. Check the preview, then confirm **Replace progress**. Restoring replaces the current journey on that device rather than merging saves, so download a separate backup there first if you want to keep both. Files are read locally; no account, server upload, or automatic sync is involved. Sound preferences stay on each device. Full and short playtest backups restore only into the matching journey.
+
 ### Install as a web app
 
 From the HTTPS site, open Safari’s Share menu on iPhone and choose **Add to Home Screen** (leave **Open as Web App** on if shown). In Chrome on Android, open the menu and choose **Add to home screen → Install**. On desktop Chrome or Edge, use the browser’s **Install** option. The installed game opens in its own window and still needs a connection.
@@ -32,7 +36,7 @@ If you redistribute or host the playable build, keep the software license, the T
 
 Three.js r180 and its [MIT license](dist/vendor/three/LICENSE) are included so play requires no CDN or build step. The rounded box add-on imports the local module. Each WebGL 2 mesh aligns with a native button. The renderer redraws on changes and during animations. Without WebGL 2 the same buttons show CSS surfaces and the same puzzle art. See [the garden material notes](docs/materials.md) for the texture sources.
 
-Run `node --test test.mjs full.test.mjs` using a modern Node.js release. For browser coverage, install Playwright and Chromium in your development environment, then run `node tools/check-browser.cjs`. Set `BROWSER_CHANNEL=msedge` to use Edge, `GARDEN_FULL=1` to play every board with shortened artwork fades after the real-time tests, and optionally `GARDEN_SHOTS` to a directory for screenshots. Tests use an isolated profile and a local server.
+Run `node --test test.mjs full.test.mjs ambience.test.mjs backup.test.mjs` using a modern Node.js release. For browser coverage, install Playwright and Chromium in your development environment, then run `node tools/check-browser.cjs`. Set `BROWSER_CHANNEL=msedge` to use Edge, `GARDEN_FULL=1` to play every board with shortened artwork fades after the real-time tests, and optionally `GARDEN_SHOTS` to a directory for screenshots. Tests use an isolated profile and a local server.
 
 ## Earlier development notes
 

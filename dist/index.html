@@ -11,8 +11,8 @@
 <link rel="manifest" href="./site.webmanifest">
 <link rel="icon" type="image/svg+xml" href="./icons/still-garden.svg">
 <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png">
-<link rel="stylesheet" href="./style.css?v=ios-vh-1">
-<script type="module" src="./app.mjs?v=3d-quote-cover-2"></script>
+<link rel="stylesheet" href="./style.css?v=garden-menu-1">
+<script type="module" src="./app.mjs?v=progress-files-1"></script>
 <script type="module" src="./viewport.mjs?v=ios-vh-1"></script>
 </head>
 <body>
@@ -36,6 +36,8 @@
 <p id="touch-help" class="sr-only">Open a jade blossom to uncover a clue. Choose an empty square or a number. A number chosen first stays selected. Tap it again to clear it.</p>
 <p id="status" role="status" class="sr-only"></p>
 <p id="save-notice" role="status" class="save-notice"></p>
+</div>
+</section>
 <dialog id="settings" aria-labelledby="settings-title">
   <h2 id="settings-title">Garden settings</h2>
   <div id="volume-panel">
@@ -47,25 +49,12 @@
       <label for="effects-volume">Clicks and tones</label><output id="effects-level" for="effects-volume"></output>
       <input id="effects-volume" type="range" min="0" max="100" step="1">
     </div>
-    <details class="sound-credits">
-      <summary>Sound credits</summary>
-      <ul>
-        <li><a href="https://freesound.org/s/751473/" target="_blank" rel="noopener noreferrer">Soft Wind in the Trees</a> by Borgory (<a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener noreferrer">CC0</a>).</li>
-        <li><a href="https://freesound.org/s/333987/" target="_blank" rel="noopener noreferrer">stream2.wav</a> by gluckose (CC0).</li>
-        <li><a href="./credits.html#sound-heading">Vibraphone and completion taiko credits</a></li>
-      </ul>
-      <p>Excerpts trimmed, filtered, and leveled. Background recordings were level-matched and crossfaded for looping. See the full credits for sources.</p>
-    </details>
-    <details class="sound-credits">
-      <summary>Artwork credits</summary>
-      <p>Quiet Pond: <a href="https://www.metmuseum.org/art/collection/search/37086" target="_blank" rel="noopener noreferrer"><i>The Autumn Moon at Ishiyama on Lake Biwa</i></a>, Utagawa Hiroshige, ca. 1835. The Metropolitan Museum of Art (JP635), <a href="https://www.metmuseum.org/policies/image-resources" target="_blank" rel="noopener noreferrer">Open Access / CC0</a>. The board uses a square crop.</p>
-      <p>Night Rain: <a href="https://www.metmuseum.org/art/collection/search/36531" target="_blank" rel="noopener noreferrer"><i>Night Rain at Karasaki</i></a>, Utagawa Hiroshige, ca. 1835. The Metropolitan Museum of Art (JP52), Open Access / CC0. The board uses a square crop.</p>
-      <p>Evening Snow: <a href="https://www.metmuseum.org/art/collection/search/36533" target="_blank" rel="noopener noreferrer"><i>Evening Snow on Hira, Lake Biwa</i></a>, Utagawa Hiroshige, ca. 1835. The Metropolitan Museum of Art (JP54), Open Access / CC0.</p>
-      <p>Returning Geese: <a href="https://www.metmuseum.org/art/collection/search/36530" target="_blank" rel="noopener noreferrer"><i>Geese Alighting at Katada, Lake Biwa</i></a>, Utagawa Hiroshige, ca. 1835. The Metropolitan Museum of Art (JP51), Open Access / CC0.</p>
-    </details>
-    <div class="settings-actions">
-      <a href="./credits.html" target="_blank" rel="noopener">Artwork &amp; sound credits</a>
+    <p class="settings-credits"><a href="./credits.html" target="_blank" rel="noopener">Artwork &amp; sound credits</a></p>
+    <div class="settings-actions settings-progress" role="group" aria-label="Journey progress">
+      <button id="open-backups" type="button">Progress backup…</button>
       <button id="ask-reset" type="button">Begin again…</button>
+    </div>
+    <div class="settings-actions settings-footer">
       <button id="close-settings" class="primary" type="button" autofocus>Done</button>
     </div>
   </div>
@@ -76,9 +65,25 @@
       <button id="cancel-reset" class="primary" type="button">Cancel</button>
     </div>
   </div>
+  <div id="backup-panel" hidden>
+    <p>Move your journey to another device with a JSON file. Sound settings stay on this device.</p>
+    <div class="settings-actions">
+      <button id="download-progress" type="button">Download progress</button>
+      <button id="choose-progress" type="button">Restore backup file…</button>
+      <button id="close-backups" class="primary" type="button">Back</button>
+    </div>
+    <input id="progress-file" type="file" accept=".json,.txt,application/json,text/plain" hidden>
+  </div>
+  <div id="restore-panel" hidden>
+    <p id="restore-summary"></p>
+    <p>Restore this file and replace the current journey on this device?</p>
+    <div class="settings-actions">
+      <button id="confirm-restore" type="button">Replace progress</button>
+      <button id="cancel-restore" class="primary" type="button">Cancel</button>
+    </div>
+  </div>
+  <p id="backup-status" role="status" class="backup-status"></p>
 </dialog>
-</div>
-</section>
 <section id="journey-card" class="journey-card" aria-label="Journey transition" inert>
   <div id="journey-intro" class="journey-intro" hidden>
     <img class="plum-seal" alt="" src="./art/plum.svg">
@@ -86,6 +91,7 @@
     <p>A Sudoku journey</p>
     <button id="begin-journey" type="button">Begin your journey</button>
     <button id="begin-silent" type="button">Begin without sound</button>
+    <button id="intro-restore" type="button" aria-haspopup="dialog" aria-controls="settings">Restore progress…</button>
   </div>
   <button id="journey-next" class="journey-next" type="button" hidden>
     <span id="journey-title"></span>
