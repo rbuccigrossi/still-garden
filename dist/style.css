@@ -284,3 +284,17 @@ dialog button.primary{background:#365747;color:#fff7e9;border-color:#365747}
   color:#f0e0c4;font-size:clamp(.75rem,1.5vw,1rem);
   line-height:1.25;max-width:37em;
 }
+
+/* A failed save should be visible without moving the board or blocking play. */
+.save-notice{position:fixed;z-index:10;inset:auto max(12px,var(--sr)) max(12px,var(--sb)) max(12px,var(--sl));width:fit-content;max-width:min(30rem,calc(100% - 24px));margin:0 auto;padding:.45rem .75rem;border-radius:.65rem;background:#fbf3e2;color:#342c20;box-shadow:0 2px 10px #271d2526;font-size:.9rem;line-height:1.25;text-align:center;pointer-events:none}
+.save-notice:empty{padding:0;opacity:0}
+
+.board[data-scene="campaign"] .cell.filled::before{opacity:.52}
+.board[data-scene="campaign"].solved .cell.filled::before{opacity:.74}
+.journey-card[data-art="campaign"] .journey-art{
+  width:min(calc(100vw - 40px - var(--sl) - var(--sr)),
+    calc((100dvh - 120px - var(--st) - var(--sb)) * var(--print-ratio)),1500px);
+  aspect-ratio:var(--print-width) / var(--print-height);
+  object-fit:contain;
+}
+.settings-actions a{color:#305540;font-size:.9rem;text-underline-offset:.2em;align-self:center}

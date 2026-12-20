@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#dcd0b8">
 <meta name="description" content="A quiet Sudoku journey through a garden.">
 <title>Still Garden · A Sudoku journey</title>
-<link rel="stylesheet" href="./style.css?v=wander">
-<script type="module" src="./app.mjs?v=wander"></script>
+<link rel="stylesheet" href="./style.css?v=82">
+<script type="module" src="./app.mjs?v=82"></script>
 </head>
 <body>
 <main>
@@ -29,6 +29,7 @@
 <div id="keypad" class="keypad" role="group" aria-label="Choose a number"></div>
 <p id="touch-help" class="sr-only">Choose an empty square or a number. A number chosen first stays selected. Tap it again to clear it.</p>
 <p id="status" role="status" class="sr-only"></p>
+<p id="save-notice" role="status" class="save-notice"></p>
 <dialog id="settings" aria-labelledby="settings-title">
   <h2 id="settings-title">Garden settings</h2>
   <div id="volume-panel">
@@ -57,6 +58,7 @@
       <p>Returning Geese: <a href="https://www.metmuseum.org/art/collection/search/36530" target="_blank" rel="noopener noreferrer"><i>Geese Alighting at Katada, Lake Biwa</i></a>, Utagawa Hiroshige, ca. 1835. The Metropolitan Museum of Art (JP51), Open Access / CC0.</p>
     </details>
     <div class="settings-actions">
+      <a href="./credits.html" target="_blank" rel="noopener">Artwork &amp; sound credits</a>
       <button id="ask-reset" type="button">Begin again…</button>
       <button id="close-settings" class="primary" type="button" autofocus>Done</button>
     </div>

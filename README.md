@@ -65,3 +65,19 @@ Night Rain uses Hiroshige’s [*Night Rain at Karasaki*](https://www.metmuseum.o
 A new journey shows three tappable jade givens, with the rest of the prototype’s givens still visible. Tap any of the three or solve an ordinary square; no first stop is enforced. The center square looks like any other blank and still opens Night Rain on a correct placement. Each child returns to its own tile. Older two- and three-board saves stay intact; **Menu → Begin again** starts the new five-board playtest.
 
 Evening Snow uses [*Evening Snow on Hira, Lake Biwa*](https://www.metmuseum.org/art/collection/search/36533) (JP54), and Returning Geese uses [*Geese Alighting at Katada, Lake Biwa*](https://www.metmuseum.org/art/collection/search/36530) (JP51). Both are by Hiroshige, ca. 1835, from The Met, [Open Access / CC0](https://www.metmuseum.org/policies/image-resources). Board crops follow the same treatment as the earlier prints.
+
+### Sparser playtest
+
+A fresh journey (or **Menu → Begin again…**) keeps the free-order outer garden and uses four less-filled versions of its children: Quiet Pond starts with 23 digits, Night Rain 27, Evening Snow 24, and Returning Geese 25. Each still solves with naked and hidden singles and keeps its original solution, link digit, artwork, and quote. Existing saves continue using their original puzzles.
+
+### Optional pacing walk
+
+Open the same site with `?playtest=pace` to try three alternate child boards alongside the exact Returning Geese board from the sparser playtest. The comparison has its own save and restart; regular play, the outer board, scenes, artwork and sound remain unchanged. The authoring trial used the availability of forced moves along several singles-only solve paths to pick contrasting boards. That number is not a player difficulty rating. Keep the play screen free of counters and hints while comparing how the boards feel.
+
+## Full journey
+
+Use `?journey=full` for the 82-board campaign. The default playtest and the pacing walk retain separate progress. The full garden starts with 43 unlabeled jade givens and 38 ordinary blanks; every square has its own child. Players can reveal jade in any order and solve ordinary squares as soon as the clues suffice. The little green gems don't show their digits until the child has been solved and the player returns. All 82 boards have a unique solution reachable with naked and hidden singles. The child clue layouts have half-turn symmetry.
+
+The full save stays in this browser profile. It has a dedicated storage key and a campaign version to keep the boards stable across edits. A stale tab cannot overwrite a save that changed before its write; when detected, it asks for a reload. Storage denial leaves the current in-memory game playable and shows a warning instead of claiming progress was saved. Exact simultaneous writes are not a supported synchronization mode.
+
+Source notes: `tools/build-full-boards.mjs` reproduces the fixed board data; `tools/pair-full-scenes.py` pairs a checked art manifest with the original reflections. The separate credits page records individual rights sources with the artwork. Run `node --test test.mjs full.test.mjs` to validate boards, assets, three complete routes, and recovery.

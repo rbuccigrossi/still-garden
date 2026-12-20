@@ -1,10 +1,21 @@
-import {doorAt,doorReturned,entryDoor,given,valueAt,digitCounts,fresh,hydrate,complete,isGateLocked,returnToGarden,peers} from './puzzles.mjs?v=wander';
-import {selection,tapCell,tapDigit,clearSelection} from './selection.mjs?v=wander';
+import {doorAt,doorReturned,entryDoor,given,valueAt,digitCounts,fresh,hydrate,complete,isGateLocked,isFreeOrder,returnToGarden,peers} from './puzzles.mjs?v=82';
+import {saveProgress,compareAndSave,startingClueMessage} from './progress.mjs?v=82';
+import {fullScenes} from './full-scenes.mjs?v=82';
+import {selection,tapCell,tapDigit,clearSelection} from './selection.mjs?v=82';
 import {enableSound,muteSound,cueForMove,touchTick,normalizeMix,setSoundMix,setSoundScene,playPlacement,setCeremony,ringJourney} from './sound.mjs?v=rain';
 
 const $=id=>document.getElementById(id), board=$('board'), pad=$('keypad');
-const key='still-garden-journey-v1';
-let state;try {state=hydrate(localStorage.getItem(key));} catch {state=fresh();}
+// Keep the 82-board campaign independent of both short playtests.
+const params=new URLSearchParams(location.search);
+const fullJourney=params.get('journey')==='full'&&Object.keys(fullScenes).length===81;
+const pacingTrial=params.get('playtest')==='pace'&&!fullJourney;
+const initialPuzzle=fullJourney?'full':pacingTrial?'pace':'sparse';
+const key=fullJourney?'still-garden-full-v1':pacingTrial?'still-garden-pacing-v1':'still-garden-journey-v1';
+let state,knownSnapshot;
+try {
+  knownSnapshot=localStorage.getItem(key);
+  state=hydrate(knownSnapshot,initialPuzzle);
+} catch {state=fresh(initialPuzzle);}
 let sound=false, miss=null, clearMiss=0, toggling=false, card=null;
 const cells=[], digits=[], input=selection();
 for(let i=0;i<81;i++){
@@ -18,10 +29,36 @@ for(let i=0;i<81;i++){
 for(let i=1;i<=9;i++){
   const b=document.createElement('button');b.type='button';b.className='number';b.textContent=i;b.addEventListener('click',()=>write(i));pad.append(b);digits.push(b);
 }
-const save=()=>{try {localStorage.setItem(key,JSON.stringify(state));} catch {}};
+const notice=$('save-notice');
+function showSaveStatus(outcome){
+  const message=outcome==='conflict'
+    ?'A different tab saved this journey. Reload to continue from that save.'
+    :outcome==='failed'?'Progress isn’t saving on this device. Keep this tab open to continue.':'';
+  if(notice.textContent!==message)notice.textContent=message;
+}
+function save(){
+  if(!fullJourney){
+    showSaveStatus(saveProgress(()=>localStorage,key,state)?'saved':'failed');
+    return;
+  }
+  const result=compareAndSave(()=>localStorage,key,knownSnapshot,state);
+  if(result.outcome==='saved')knownSnapshot=result.raw;
+  showSaveStatus(result.outcome);
+}
+function checkForOtherSave(){
+  if(!fullJourney)return;
+  try {
+    if(localStorage.getItem(key)!==(knownSnapshot??null))showSaveStatus('conflict');
+  } catch {showSaveStatus('failed');}
+}
+window.addEventListener('storage',event=>{
+  if(event.key===key||event.key===null)checkForOtherSave();
+});
+window.addEventListener('focus',checkForOtherSave);
 const focus=i=>cells[i].focus({preventScroll:true});
 const status=message=>{$('status').textContent=message;};
 const scenes={
+  ...fullScenes,
   garden:{title:'Still Garden',quote:'“You do not have to earn this moment. It is already yours.”'},
   pond:{title:'Quiet Pond',quote:'“There is a world in the pause between one thing and the next.”'},
   rain:{title:'Night Rain',quote:'“Even in the dark, the rain finds somewhere to fall.”'},
@@ -64,12 +101,18 @@ const artworkByScene={
 };
 
 function setArtwork(scene){
-  const art=artworkByScene[scene];
-  cardEl.dataset.art=scene;
+  const authored=fullScenes[scene];
+  const art=authored||artworkByScene[scene];
+  cardEl.dataset.art=authored?'campaign':scene;
+  if(authored){
+    cardEl.style.setProperty('--print-ratio',String(art.width/art.height));
+    cardEl.style.setProperty('--print-width',String(art.width));
+    cardEl.style.setProperty('--print-height',String(art.height));
+  }else for(const name of ['--print-ratio','--print-width','--print-height'])cardEl.style.removeProperty(name);
   desktopArt.srcset='./art/'+art.desktop;
   picture.src='./art/'+art.standard;
   picture.alt=art.alt;
-  credit.textContent=art.credit||'';
+  credit.textContent=art.creditShort||art.credit||'';
   credit.hidden=!art.credit;
   if(art.credit)next.setAttribute('aria-describedby','journey-credit');
   else next.removeAttribute('aria-describedby');
@@ -137,7 +180,7 @@ next.addEventListener('click',()=>{
         showCard('art',{reveal:true});
       }else{
         save();render();showCard(null);
-        status('Back at the jade square. '+valueAt(state,door.cell)+' is now in place.');
+        status('Back at the garden square. '+valueAt(state,door.cell)+' is now in place.');
       }
     }else if(state.finished){
       state.celebrating='farewell';save();showCard('farewell');
@@ -155,7 +198,9 @@ function render(){
   const {mode,selected,finished}=state, locked=isGateLocked(state);
   const choosing=input.digit!==null;
   const title=scenes[mode].title;
-  board.dataset.scene=mode;
+  board.dataset.scene=fullScenes[mode]?'campaign':mode;
+  if(fullScenes[mode])board.style.setProperty('--tile-art',`url("./art/${fullScenes[mode].board}")`);
+  else board.style.removeProperty('--tile-art');
   $('heading').textContent=title;
   setSoundScene(mode);
   board.setAttribute('aria-label',title+' Sudoku board');
@@ -165,7 +210,7 @@ function render(){
     const door=doorAt(state,i);
     const returned=door&&doorReturned(state,door);
     const gateway=door?.trigger==='clue'&&!returned;
-    const placementDoor=state.puzzle!=='wander'&&door?.trigger==='placement'&&!locked&&!returned;
+    const placementDoor=!isFreeOrder(state)&&door?.trigger==='placement'&&!locked&&!returned;
     const started=given(state,i)||(door?.trigger==='clue'&&returned);
     const selectedNow=i===selected;
     const n=valueAt(state,i);
@@ -217,7 +262,7 @@ function apply(move,n,changed){
   }
   if(move==='descend'){
     const door=entryDoor(state);
-    status(scenes[state.mode].title+'. Your starting '+valueAt(state,door.seed)+' is in the first square.');
+    status(startingClueMessage(scenes[state.mode].title,valueAt(state,door.seed),door.seed));
   }
   if(move==='locked')status(`Number ${input.digit} selected.`);
   if(move==='unlocked')status('Number cleared.');
@@ -289,7 +334,7 @@ $('cancel-reset').addEventListener('click',()=>{
 $('confirm-reset').addEventListener('click',()=>{
   if(!settings.open||$('reset-panel').hidden)return;
   tapCue();settings.close();
-  clearTimeout(clearMiss);miss=null;clearSelection(input);state=fresh();save();render();showCard('intro');
+  clearTimeout(clearMiss);miss=null;clearSelection(input);state=fresh(initialPuzzle);save();render();showCard('intro');
 });
 render();
 if(state.celebrating==='farewell')showCard('farewell');
