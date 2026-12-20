@@ -225,12 +225,19 @@ dialog button.primary{background:#365747;color:#fff7e9;border-color:#365747}
    viewport instead of letting WebKit keep a shifted document after rotation. */
 @supports (-webkit-touch-callout: none) {
   @media (display-mode: standalone) {
-    :root{background:#dcd0b8}
+    :root{--ios-shell:#dcd0b8;background:var(--ios-shell)}
     html,body{overflow:clip}
     body{position:fixed;inset:0;height:auto;container-type:size}
     main{height:100%;--frame-height:100cqh}
   }
   @media (display-mode: standalone) and (orientation: portrait) {
+    /* Blend into the native gutter only when WebKit reports a short window.
+       Do not resize or move any content to cover an area we cannot draw in. */
+    :root[data-short-ios-viewport] main::after{
+      content:"";position:absolute;inset:auto 0 0;z-index:15;
+      height:36px;pointer-events:none;
+      background:linear-gradient(transparent,var(--ios-shell));
+    }
     /* Keep the white iOS status glyphs legible over the full-bleed sand. */
     body::after{
       content:"";position:absolute;inset:0 0 auto;z-index:20;
