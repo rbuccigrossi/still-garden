@@ -18,6 +18,12 @@ Each jade blossom holds a hidden clue. Open any one, solve the smaller puzzle, a
 
 [Phone view](docs/portrait.webp) · [Completed print](docs/painting.webp) · [Art and sound credits](dist/credits.html)
 
+## License and credits
+
+Still Garden’s original project code is available under the [MIT License](LICENSE). This grant covers the software, not its bundled artwork, audio recordings, or original reflections. No license for reuse of the original reflections or project artwork (including generated illustrations and textures) is granted by the software license. Third-party artwork and recordings retain the terms listed in the [art and sound credits](dist/credits.html); the vendored Three.js code retains its [own MIT notice](dist/vendor/three/LICENSE).
+
+If you redistribute or host the playable build, keep the software license, the Three.js notice, and the asset credits included in `dist/`.
+
 ## Rendering and tests
 
 Three.js r180 and its [MIT license](dist/vendor/three/LICENSE) are included so play requires no CDN or build step. The rounded box add-on imports the local module. Each WebGL 2 mesh aligns with a native button. The renderer redraws on changes and during animations. Without WebGL 2 the same buttons show CSS surfaces and the same puzzle art. See [the garden material notes](docs/materials.md) for the texture sources.
@@ -26,7 +32,7 @@ Run `node --test test.mjs full.test.mjs` using a modern Node.js release. For bro
 
 ## Earlier development notes
 
-The entries below document previous playtests in chronological order. The 3D version above supersedes their launch instructions and layout details.
+The entries below document previous playtests in chronological order, except for the current sound summary. The 3D version above supersedes their launch instructions, layout, and cues.
 
 An owner-private, web-first playtest for a meditative Sudoku journey. This slice has two boards, not the planned 82: touch the first garden stone, complete the child board containing the same 5, and return to the same square with that 5 revealed. Complete the parent at leisure. There is no account state or timer; this browser keeps progress locally. Sound is optional and starts after a user gesture. Audio is an original synthesized pluck/water sketch, not a recording of a Japanese traditional instrument. Reflections and responsive SVG art are original placeholders.
 
@@ -64,13 +70,9 @@ When sound is enabled, a changed selection, a control activation, or a transient
 
 The menu pebble opens independent background and click/placement sliders over the same opt-in sound switch. Defaults retain the previous balance. Reset takes confirmation and clears progress, not the per-device volume settings.
 
-## Recorded soundscapes
+## Recorded soundscapes and feedback
 
-- Garden: [Soft Wind in the Trees](https://freesound.org/s/751473/) by Borgory (CC0), starting at 27 s.
-- Pond: [stream2.wav](https://freesound.org/s/333987/) by gluckose (CC0), starting at 30 s.
-- Placement: two isolated strikes from [taiko1.aif](https://freesound.org/s/95624/) by whatsanickname4u ([CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)), starting at 2.54 and 4.705 s.
-
-All are from the publicly playable previews. Beds are filtered, level-matched, and stitched with a two-second crossfade into 64-second stereo loops. Both drum strikes keep 1.5 seconds of the recording, including the natural decay. The edits are filtered and peak-matched, with a short fade only after the tail has fallen close to silence. Settings contains accessible credits. The existing selection/menu tap, incorrect-entry tap, transitions, and completion cues are unchanged. Sound still opts in; failed downloads preserve the dry tap and the synthesized placement fallback.
+The 3D build uses six CC0 natural ambience tracks and a CC0 soft-mallet vibraphone sample for correct placements. A deep taiko strike marks completion and is distributed under CC BY 4.0. See the [current credits](dist/credits.html) for creators, original recordings, licensing, and edits. [Ambience](docs/ambience.md) and [feedback audio](docs/feedback-audio.md) describe the mix.
 
 ## Journey transitions
 
