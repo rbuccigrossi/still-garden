@@ -7,7 +7,7 @@ import {enableSound,muteSound,cueForMove,touchTick,normalizeMix,setSoundMix,setS
 const $=id=>document.getElementById(id), board=$('board'), pad=$('keypad');
 // Keep the 82-board campaign independent of both short playtests.
 const params=new URLSearchParams(location.search);
-const fullJourney=params.get('journey')==='full'&&Object.keys(fullScenes).length===81;
+const fullJourney=params.get('journey')==='full'||!['pace','short'].includes(params.get('playtest'));
 const pacingTrial=params.get('playtest')==='pace'&&!fullJourney;
 const initialPuzzle=fullJourney?'full':pacingTrial?'pace':'sparse';
 const key=fullJourney?'still-garden-full-v1':pacingTrial?'still-garden-pacing-v1':'still-garden-journey-v1';
@@ -20,15 +20,20 @@ let sound=false, miss=null, clearMiss=0, toggling=false, card=null;
 const cells=[], digits=[], input=selection();
 for(let i=0;i<81;i++){
   const b=document.createElement('button');b.type='button';b.className='cell';b.dataset.index=i;
-  // Nine equal repeats position the same image continuously across the whole board.
+  // Leave a sand seam between groups without stretching the art samples.
+  const track=n=>n+1+Math.floor(n/3);
+  b.style.gridArea=track(Math.floor(i/9))+' / '+track(i%9);
   b.style.setProperty('--art-x', (i % 9) * 12.5 + '%');
   b.style.setProperty('--art-y', Math.floor(i / 9) * 12.5 + '%');
   b.append(document.createElement('span'));b.addEventListener('click',()=>pick(i));
   board.append(b);cells.push(b);
 }
 for(let i=1;i<=9;i++){
-  const b=document.createElement('button');b.type='button';b.className='number';b.textContent=i;b.addEventListener('click',()=>write(i));pad.append(b);digits.push(b);
+  const b=document.createElement('button');b.type='button';b.className='number';b.textContent=i;b.style.setProperty('--grain',i*12+'%');b.addEventListener('click',()=>write(i));pad.append(b);digits.push(b);
 }
+const wrap=board.parentElement;
+const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+let updateTiles,traveling=false,paintingReady=false,cardVersion=0;
 const notice=$('save-notice');
 function showSaveStatus(outcome){
   const message=outcome==='conflict'
@@ -120,7 +125,10 @@ function setArtwork(scene){
 }
 
 function showCard(kind,{ring=true,reveal=false}={}){
+  const version=++cardVersion;
   card=kind;
+  paintingReady=false;
+  cardEl.classList.remove('art-reveal','loading-art');
   const visible=Boolean(kind), artwork=kind==='art';
   setCeremony(visible);
   document.querySelector('.scene').inert=visible;
@@ -131,6 +139,8 @@ function showCard(kind,{ring=true,reveal=false}={}){
     intro.hidden=kind!=='intro';
     next.hidden=kind!=='quote'&&kind!=='art';
     farewell.hidden=kind!=='farewell';
+    $('journey-title').hidden=artwork;
+    $('journey-title').textContent=scenes[state.mode].title;
     quote.hidden=artwork;
     picture.hidden=!artwork;
     quote.textContent=kind==='quote'?scenes[state.mode].quote:'';
@@ -142,7 +152,23 @@ function showCard(kind,{ring=true,reveal=false}={}){
       ?setArtwork(state.mode)
       :scenes[state.mode].quote+' Continue to the puzzle');
   }
-  cardEl.classList.toggle('art-reveal',artwork&&reveal);
+  if(artwork){
+    // Never start the dissolve with an undecoded or previous level's print.
+    cardEl.classList.add('loading-art');
+    picture.decode().catch(()=>{}).then(()=>{
+      if(version!==cardVersion)return;
+      cardEl.classList.remove('loading-art');
+      if(reveal&&!reduced.matches){
+        cardEl.classList.add('art-reveal');
+        const fade=cardEl.getAnimations().find(a=>a.animationName==='reveal-artwork');
+        if(fade){
+          fade.finished.then(()=>{if(version===cardVersion)paintingReady=true;},()=>{});
+          return;
+        }
+      }
+      paintingReady=true;
+    });
+  }
   cardEl.classList.toggle('visible',visible);
   if(visible){
     const target=kind==='intro'?$('begin-journey'):kind==='farewell'?farewell:next;
@@ -167,20 +193,21 @@ $('begin-silent').addEventListener('click',()=>begin(false));
 next.addEventListener('click',()=>{
   if(card==='quote'){
     state.started=true;save();showCard(null);
-  }else if(card==='art'){
+  }else if(card==='art'&&paintingReady){
     const door=entryDoor(state);
     if(door){
       if(!returnToGarden(state))return;
+      if(state.finished)state.celebrating='garden';
+      save();
+      render({index:door.cell,jade:door.trigger==='clue',delay:reduced.matches?0:380});
+      showCard(null);
+      status('Back at the garden square. '+valueAt(state,door.cell)+' is now in place.');
       if(state.finished){
-        state.celebrating=state.mode;
-        save();render();
-        // A doorway may be the last tile. Let the returned board start its own dissolve.
-        cardEl.classList.remove('art-reveal');
-        void cardEl.offsetWidth;
-        showCard('art',{reveal:true});
-      }else{
-        save();render();showCard(null);
-        status('Back at the garden square. '+valueAt(state,door.cell)+' is now in place.');
+        traveling=true;
+        setTimeout(()=>{
+          traveling=false;
+          showCard('art',{reveal:true});
+        },reduced.matches?0:1080);
       }
     }else if(state.finished){
       state.celebrating='farewell';save();showCard('farewell');
@@ -194,13 +221,35 @@ farewell.addEventListener('click',()=>{
   status('The outer garden is complete.');
 });
 
-function render(){
+const legacyPrints={pond:'lake-biwa-board.webp',rain:'karasaki-board.webp',snow:'hira-board.webp',geese:'katada-board.webp'};
+function tileURL(mode){
+  const file=fullScenes[mode]?.board||legacyPrints[mode]||
+    (innerWidth*devicePixelRatio>1200?'quiet-pond-desktop.webp':'quiet-pond.webp');
+  return './art/'+file;
+}
+function refreshTiles(url,flip){
+  if(flip&&!reduced.matches){
+    const cell=cells[flip.index];
+    cell.getAnimations().forEach(a=>a.cancel());
+    cell.animate([
+      {boxShadow:'var(--rest)'},
+      {boxShadow:'var(--lift)',offset:.5},
+      {boxShadow:'var(--rest)'}
+    ],{duration:590,delay:flip.delay||0});
+    if(!wrap.classList.contains('is-3d')){
+      cell.animate([{transform:'rotateY(-180deg)'},{transform:'rotateY(0)'}],
+        {duration:590,delay:flip.delay||0,easing:'ease-in-out',fill:'backwards'});
+    }
+  }
+  updateTiles?.(url,flip);
+}
+function render(flip){
   const {mode,selected,finished}=state, locked=isGateLocked(state);
   const choosing=input.digit!==null;
   const title=scenes[mode].title;
   board.dataset.scene=fullScenes[mode]?'campaign':mode;
-  if(fullScenes[mode])board.style.setProperty('--tile-art',`url("./art/${fullScenes[mode].board}")`);
-  else board.style.removeProperty('--tile-art');
+  const url=tileURL(mode);
+  board.style.setProperty('--tile-art','url("'+url+'")');
   $('heading').textContent=title;
   setSoundScene(mode);
   board.setAttribute('aria-label',title+' Sudoku board');
@@ -236,18 +285,19 @@ function render(){
     b.setAttribute('aria-label',placed?`${digit}, all placed`:String(digit));
     b.setAttribute('aria-pressed',String(input.digit===digit));
   });
+  refreshTiles(url,flip);
 }
 const selectionStamp=()=>[state.selected,input.digit,input.target].join(':');
 const tapCue=()=>{if(sound)touchTick();};
 function pick(i){
-  if(card)return;
+  if(card||traveling)return;
   clearTimeout(clearMiss);miss=null;
   const before=selectionStamp(), n=input.digit, move=tapCell(state,input,i);
   apply(move,n,before!==selectionStamp());
   if(!card)focus(state.selected);
 }
 function write(n){
-  if(card||isGateLocked(state))return;
+  if(card||traveling||isGateLocked(state))return;
   clearTimeout(clearMiss);miss=null;
   const before=selectionStamp(), move=tapDigit(state,input,n);
   apply(move,n,before!==selectionStamp());
@@ -276,12 +326,31 @@ function apply(move,n,changed){
     clearSelection(input);
     state.celebrating=state.mode;
   }
-  save();render();
-  if(move==='descend')showCard('quote');
+  save();
+  if(move==='descend'){
+    // Save the destination immediately. Leave the parent on screen for the
+    // placement flip, and keep clue numbers secret until the return trip.
+    const door=entryDoor(state);
+    const placed=door.trigger==='placement';
+    traveling=true;
+    if(placed){
+      const cell=cells[door.cell];
+      cell.className='cell filled';
+      cell.firstElementChild.textContent=n;
+      refreshTiles(tileURL('garden'),{index:door.cell});
+    }
+    setTimeout(()=>{
+      traveling=false;
+      showCard('quote');
+      render();
+    },placed&&!reduced.matches?640:0);
+    return;
+  }
+  render(move==='placed'||finished?{index:state.selected}:null);
   if(finished)showCard('art',{reveal:true});
 }
 board.addEventListener('keydown',e=>{
-  if(card||!e.target.matches('.cell')) return;
+  if(card||traveling||!e.target.matches('.cell')) return;
   const i=+e.target.dataset.index, row=Math.floor(i/9), col=i%9;
   const next={ArrowUp:row?i-9:i,ArrowDown:row<8?i+9:i,ArrowLeft:col?i-1:i,ArrowRight:col<8?i+1:i}[e.key];
   if(next!==undefined){e.preventDefault();if(next!==state.selected)tapCue();miss=null;state.selected=next;render();focus(next);save();}
@@ -321,7 +390,7 @@ function showResetPanel(confirming){
   $('settings-title').textContent=confirming?'Begin again?':'Garden settings';
 }
 $('menu').addEventListener('click',()=>{
-  if(settings.open)return;
+  if(settings.open||traveling)return;
   showResetPanel(false);settings.showModal();tapCue();
 });
 $('close-settings').addEventListener('click',()=>{tapCue();settings.close();});
@@ -340,3 +409,9 @@ render();
 if(state.celebrating==='farewell')showCard('farewell');
 else if(state.celebrating)showCard('art',{ring:false});
 else if(!state.started)showCard('intro');
+// Native buttons are also the playable fallback on devices without WebGL 2.
+import('./tiles.mjs').then(({createTiles})=>{
+  updateTiles=createTiles(wrap,[...cells,...digits]);
+  if(updateTiles)render();
+}).catch(error=>console.warn('Using the lightweight garden renderer.',error));
+

@@ -14,126 +14,103 @@ button:focus-visible{outline:2px solid #27765c;outline-offset:2px;z-index:1}
 main{
   position:relative;isolation:isolate;display:grid;place-items:center;
   height:100vh;height:100dvh;
-  --key-height:clamp(33px,6.6dvh,58px);
-  --board-size:min(calc(100vw - 16px - var(--sl) - var(--sr)),
-    calc(100dvh - 90px - var(--key-height) - var(--st) - var(--sb)),600px);
-  background:#dacdb1 url('./art/raked-sand.svg') center / cover no-repeat;
+  padding:var(--st) var(--sr) var(--sb) var(--sl);
+  background:#e4cdb0;
+  --width:calc(100vw - var(--sl) - var(--sr));
+  --height:calc(100dvh - var(--st) - var(--sb));
+  --board-size:min(calc(var(--width) * .942),calc((var(--height) - 112px) / 1.17));
+  --tile:calc(var(--board-size) / 9.47);
+}
+main::before{
+  content:"";position:absolute;inset:0;z-index:-1;
+  background:url('./art/sand-portrait.webp') center / 100% 100% no-repeat;
+  filter:saturate(.62) brightness(1.05);
 }
 .scene{position:absolute;inset:0;pointer-events:none}
 .utilities{
-  position:absolute;z-index:5;display:flex;gap:7px;
-  top:max(8px,var(--st));left:max(10px,var(--sl));pointer-events:auto;
+  position:absolute;z-index:5;display:flex;gap:clamp(7px,1vmin,24px);
+  top:calc(var(--st) + 1.9vmin);right:calc(var(--sr) + 2vmin);pointer-events:auto;
 }
 .utility{
-  display:grid;place-items:center;width:45px;height:45px;padding:11px;
-  background:radial-gradient(ellipse at 38% 24%,#716d60 0,#504e45 53%,#353730 100%);
-  border:1px solid #48463c;border-radius:48% 54% 43% 50%;
-  box-shadow:1px 3px 4px #4a3a2766,inset 1px 1px 2px #c3b5987a;
+  display:grid;place-items:center;width:clamp(41px,5.6vmin,88px);aspect-ratio:1;padding:0;
+  background:linear-gradient(145deg,#594b3d55,#251c19ad),url('./art/jade.webp') center / 260%;
+  filter:saturate(.32);border:0;border-radius:52% 47% 49% 44%;
+  box-shadow:1px 3px 5px #43280e85,inset 1px 1px 3px #ffedc979,inset -1px -3px 4px #190d086b;
   color:#fff4dc;cursor:pointer
 }
-.utility:nth-child(2){border-radius:53% 45% 50% 46%;background-color:#5a5547}
-.utility svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-.utility:active{transform:translateY(1px);box-shadow:inset 1px 2px 3px #261f1ca6}
-.garden-stones{
-  pointer-events:none;position:absolute;right:7%;bottom:7%;width:138px;height:95px;
-  opacity:.86
-}
-.garden-stones i{
-  display:block;position:absolute;width:89px;height:56px;left:32px;top:7px;
-  border-radius:50% 57% 49% 52%;transform:rotate(-19deg);
-  background:radial-gradient(ellipse at 38% 27%,#827a67,#54524a 66%,#413f37);
-  box-shadow:3px 6px 8px #62513862,inset 1px 1px 3px #b4a78b87
-}
-.garden-stones i:nth-child(2){
-  width:56px;height:37px;left:0;top:55px;transform:rotate(12deg);
-  background:radial-gradient(ellipse at 35% 29%,#a99b7c,#786c52 72%,#665e4a)
-}
-.garden-stones i:nth-child(3){width:29px;height:23px;left:96px;top:65px;transform:rotate(34deg)}
+.utility:nth-child(2){border-radius:48% 54% 44% 51%;background-position:13% 58%}
+.utility svg{width:51%;fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
+.utility:active{transform:translateY(1px)}
 #sound .waves,#sound[aria-pressed="true"] .mute{display:none}
 #sound[aria-pressed="true"] .waves{display:initial}
-.play{
-  position:relative;display:grid;place-items:center;min-width:0;min-height:0;
-  padding:max(55px,var(--st)) max(8px,var(--sr)) max(18px,var(--sb)) max(8px,var(--sl))
+.play{min-width:0;min-height:0;position:relative}
+.play-wrap{
+  display:flex;flex-direction:column;position:relative;align-items:center;
+  gap:calc(var(--board-size) * .055);
+  --rest:calc(var(--tile)*.018) calc(var(--tile)*.033) calc(var(--tile)*.042) #40250d94,
+    0 calc(var(--tile)*.019) calc(var(--tile)*.022) #43240ea8,
+    calc(var(--tile)*.05) calc(var(--tile)*.07) calc(var(--tile)*.092) #55371857;
+  --lift:calc(var(--tile)*.12) calc(var(--tile)*.21) calc(var(--tile)*.23) #4c321a8c;
 }
-.play-wrap{display:flex;flex-direction:column;align-items:center;gap:clamp(8px,1.6dvh,15px);min-width:0;min-height:0}
+.board,.keypad{
+  display:grid;width:var(--board-size);gap:calc(var(--tile) * .026);
+  flex:none;container-type:inline-size;
+}
 .board{
-  --ink-tile:#26352b;
-  --grid-line:#a99576;
-  --house-line:#967b57;
-  --paper-tile:#f7f2e7;
-  --tile-art:url('./art/quiet-pond.webp');
-  display:grid;grid-template:repeat(9,minmax(0,1fr))/repeat(9,minmax(0,1fr));
-  width:var(--board-size);aspect-ratio:1;flex:none;
-  border:2px solid #a28a68;border-radius:8px;overflow:hidden;
-  box-shadow:0 1px 0 #fff5d8,4px 9px 20px #69512c3d,1px 3px 4px #69512c50;
-  background:var(--paper-tile);container-type:inline-size
+  aspect-ratio:1;
+  --group:repeat(3,minmax(0,1fr));--seam:calc(var(--tile)*.105);
+  --tracks:var(--group) var(--seam) var(--group) var(--seam) var(--group);
+  grid-template:var(--tracks) / var(--tracks);
 }
-.cell{
-  position:relative;min-width:0;padding:0;border:0;background:linear-gradient(144deg,#fffdf6 0%,var(--paper-tile) 58%,#e8ddc9 100%);
-  color:var(--ink-tile);cursor:pointer;display:grid;place-items:center;line-height:1;
-  user-select:none;font-size:clamp(14px,6.6cqw,35px);font-weight:610;
-  --col-line:1px;--row-line:1px;--col-color:var(--grid-line);--row-color:var(--grid-line);
+.keypad{
+  grid-template-columns:repeat(9,minmax(0,1fr));height:var(--tile);
+  gap:calc(var(--tile) * .059);
 }
-.cell:nth-child(9n){--col-line:0px}
-.cell:nth-child(n+73){--row-line:0px}
-.cell:nth-child(9n+3),.cell:nth-child(9n+6){--col-line:3px;--col-color:var(--house-line)}
-.cell:nth-child(n+19):nth-child(-n+27),.cell:nth-child(n+46):nth-child(-n+54){--row-line:3px;--row-color:var(--house-line)}
-.cell::before,.cell::after{content:"";position:absolute;inset:0;pointer-events:none}
-.cell::before{
-  background-image:var(--tile-art);
+.cell,.number{
+  position:relative;display:grid;place-items:center;border:0;border-radius:9%;padding:0;
+  min-width:0;min-height:0;cursor:pointer;user-select:none;-webkit-user-select:none;
+  background:linear-gradient(145deg,#fffefa,#eee7de);box-shadow:var(--rest);
+  font:400 calc(var(--tile)*.7)/1 'Times New Roman',Times,serif;
+  color:#2b1c10;text-shadow:0 0 .06em ivory,0 0 .1em ivory,0 1px white;
+}
+.cell.filled{
+  background-image:linear-gradient(#fff8ea30,#fff8ea30),var(--tile-art);
   background-size:900% 900%;background-position:var(--art-x) var(--art-y);
-  background-repeat:no-repeat;opacity:0;transition:opacity 260ms ease;
 }
-.cell.filled::before{opacity:.64}
-.board.solved .cell.filled::before{opacity:.77}
-/* Sand-colored seams are overlays, not grid gaps, so all image slices keep the same geometry. */
-.cell::after{
-  border-radius:2px;
-  box-shadow:inset calc(-1 * var(--col-line)) 0 var(--col-color),
-    inset 0 calc(-1 * var(--row-line)) var(--row-color),
-    inset 1px 1px 1px #fffcf1cb,inset -2px -2px 3px #79614436
+.cell.peer:not(.filled){background-color:#d6dec7;background-image:none}
+.number,.cell.gateway{
+  background:linear-gradient(145deg,#c4d3b077,#163d30a8),url('./art/jade.webp') var(--grain,center) 40% / 390%;
+  color:#fff5d9;text-shadow:0 1px 2px #1e331e;
 }
-.cell span{
-  position:relative;z-index:1;
-  /* Keep the paper edge on the glyph so the painting remains visible in the rest of the cell. */
-  -webkit-text-stroke:1.35px #fff9e8;paint-order:stroke fill;
-  text-shadow:0 0 2px #fff9e8,0 1px 1px #fff9e8
-}
-.cell.peer:not(.filled){background:#ececdd}
-.cell.gateway{background:radial-gradient(ellipse at 33% 27%,#c1cba7,#92aa7f 69%,#6c8a61);color:#22472f}
-.cell.gateway span{font-size:.59em}
-/* A placement doorway remains a playable blank rather than a tap-to-open jade tile. */
-.cell.placement-door:not(.selected){background:linear-gradient(145deg,#f6f8e9,#dfe7cc 73%,#bccfa8)}
-.cell.placement-door::after{border-radius:3px;box-shadow:inset 0 0 0 2px #6a8d64,inset 0 0 0 3px #f4f6e6}
-.cell.number-match::after{
-  background:#dceee438;
-  box-shadow:inset 0 0 0 2px #416a52,inset 0 0 0 3px #f0f7df93
-}
-.cell.number-match span{color:#123a25}
-.cell.selected,.cell:focus-visible{outline:2px solid #38634d;outline-offset:-3px;z-index:2}
-.cell.selected:not(.filled){background:#e3ecd9}
-.cell.wrong span{color:#526d60;animation:vanish 360ms ease forwards}
-@keyframes vanish{to{opacity:0;transform:translateY(-3px)}}
-.keypad{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:5px;width:var(--board-size);height:var(--key-height)}
-.number{
-  padding:0;min-height:0;min-width:0;position:relative;
-  border:1px solid #4d654c;border-radius:clamp(4px,1vw,8px);
-  background:
-    radial-gradient(ellipse at 19% 12%,#c1cf9299,transparent 37%),
-    radial-gradient(ellipse at 81% 73%,#244b4399,transparent 54%),
-    radial-gradient(ellipse at 32% 87%,#cfcea359,transparent 52%),
-    linear-gradient(147deg,#80986c,#426554 57%,#54795d);
-  box-shadow:1px 3px 4px #624e3070,inset 1px 1px 2px #e5edbac7,inset -1px -2px 2px #243e35a6;
-  color:#fff8e6;text-shadow:0 1px 2px #1a3529;font-size:clamp(17px,4.3vw,32px);font-weight:600;
-  cursor:pointer
-}
-.number:active,.number[aria-pressed="true"]{
-  background:#345946;transform:translateY(1px);
-  box-shadow:0 0 0 2px #eee5c8,inset 0 2px 4px #162f24,inset 0 0 0 1px #adbb89
-}
-.number.number-complete{color:#344a3b;background:#bcc3a5;text-shadow:none;border-color:#8d9a79;box-shadow:1px 2px 3px #624e3055,inset 1px 1px 1px #edf0cd}
-.number.number-complete[aria-pressed="true"]{background:#92a783;box-shadow:0 0 0 2px #eee5c8,inset 0 2px 4px #435e48}
+.cell.gateway span{font-size:.63em}
+.number.number-complete{color:#d3d6b0aa}
+.cell.selected,.cell.number-match,.number[aria-pressed=true]{outline:3px solid #375a49;outline-offset:-3px}
+.cell.wrong span{color:#a7432b;animation:vanish .37s ease forwards}
+@keyframes vanish{to{opacity:0}}
 .number:disabled{cursor:default}
+/* Keep browser focus and hit testing separate from the 3D canvas. */
+.tiles{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;visibility:hidden}
+.is-3d .tiles{visibility:visible}
+.is-3d :is(.cell,.number){background:transparent;color:transparent;text-shadow:none;outline:none}
+.is-3d .cell span{visibility:hidden}
+:is(.cell,.number):focus-visible::after{
+  content:"";position:absolute;inset:3%;border-radius:9%;outline:2px solid #163f38;
+  box-shadow:inset 0 0 0 2px #ffedb8;z-index:2;
+}
+@media (orientation:landscape){
+  main{--board-size:min(calc(var(--height)*.804),calc(var(--width) - 136px))}
+  main::before{background-image:url('./art/sand-landscape.webp')}
+}
+@media (max-aspect-ratio:1/1) and (min-aspect-ratio:3/5){
+  main::before{background-size:100% auto}
+}
+@media (orientation:landscape) and (max-height:690px){
+  main{--board-size:min(calc(var(--height)*.94),calc((var(--width) - 92px) / 1.16))}
+  .utilities{flex-direction:column;left:calc(var(--sl) + 2vmin);right:auto}
+  .play-wrap{flex-direction:row;gap:calc(var(--board-size)*.048)}
+  .play{left:20px}
+  .keypad{width:var(--tile);height:var(--board-size);grid-template-columns:1fr;grid-template-rows:repeat(9,minmax(0,1fr))}
+}
 dialog{
   width:min(calc(100vi - 24px),380px);max-height:calc(100dvh - 24px);
   color:#263a2c;background:#fcf7eb;border:1px solid #a68f70;border-radius:15px;
@@ -151,150 +128,90 @@ dialog p{line-height:1.5}
 dialog button{min-height:44px;background:#f2ece1;border:1px solid #b0a286;border-radius:8px;padding:0 13px;cursor:pointer}
 dialog button.primary{background:#365747;color:#fff7e9;border-color:#365747}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;margin:0}
-@media (orientation:portrait){
-  .utilities{left:auto;right:max(9px,var(--sr))}
-  .garden-stones{right:auto;left:5%;bottom:3%;transform:scale(.72);transform-origin:bottom left}
-}
-@media (orientation:portrait) and (max-height:770px){
-  .garden-stones{display:none}
-}
-@media (max-width:1150px) and (orientation:landscape){
-  .garden-stones{display:none}
-}
-@media (orientation:landscape) and (max-height:690px){
-  main{
-    --edge:7px;--gap:8px;
-    --rail:clamp(32px,calc((100dvh - var(--st) - var(--sb)) / 9),58px);
-    --board-size:min(calc(100dvh - var(--st) - var(--sb) - 2 * var(--edge)),
-      calc(100vw - var(--sl) - var(--sr) - 68px - var(--rail) - var(--gap) - 2 * var(--edge)),600px);
-  }
-  .utilities{flex-direction:column;gap:5px}
-  .utility{width:40px;height:43px;padding:10px}
-  .play{
-    transform:translateX(17px);
-    padding:calc(var(--edge) + var(--st)) max(var(--edge),var(--sr))
-      calc(var(--edge) + var(--sb)) max(var(--edge),var(--sl))
-  }
-  .play-wrap{flex-direction:row;gap:var(--gap)}
-  .keypad{width:var(--rail);height:var(--board-size);grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(9,minmax(0,1fr));gap:3px}
-  .number{font-size:clamp(15px,5.5dvh,29px)}
-}
-@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
-
 .sound-credits{font-size:.85rem;color:#465c48;margin:4px 0}
 .sound-credits summary{cursor:pointer;padding:6px 0}
 .sound-credits a{color:#315740}
 .sound-credits ul{padding-left:1.4em}
 .sound-credits p{margin-bottom:.25em}
 
-/* The same layer holds the start card, quotes, uncut artwork, and farewell. */
+
 .journey-card{
-  position:absolute;inset:0;z-index:10;
-  display:grid;place-items:center;
-  color:#fbf3de;
-  background:radial-gradient(ellipse at 48% 41%,#23483c 0%,#142c26 66%,#0c1c19 100%);
-  opacity:0;visibility:hidden;pointer-events:none;
-  transition:opacity .6s ease,visibility 0s linear .6s;
+  position:absolute;inset:0;z-index:10;display:grid;place-items:center;
+  background:radial-gradient(ellipse at center,#244437f5,#102722f9),url('./art/sand-landscape.webp') center/cover;
+  color:#fff5dd;opacity:0;visibility:hidden;pointer-events:none;
+  transition:opacity .54s ease,visibility 0s linear .54s;
 }
 .journey-card.visible{opacity:1;visibility:visible;pointer-events:auto;transition-delay:0s}
-/* An explicit opacity animation doesn't depend on a preceding browser paint.
-   Backwards fill keeps the completed board visible during the short hold. */
+.journey-card.visible.loading-art{opacity:0;transition:none}
+.journey-card.visible.art-reveal{transition:none;animation:reveal-artwork 3s ease-in-out 1.25s both}
 @keyframes reveal-artwork{from{opacity:0}to{opacity:1}}
-.journey-card.visible.art-reveal{
-  --art-reveal-duration:5s;
-  transition:none;
-  animation:reveal-artwork var(--art-reveal-duration) ease-in-out 2s both;
-}
-@media(prefers-reduced-motion:reduce){
-  .journey-card{transition:none}
-  /* Preserve the same quiet pause and opacity-only dissolve, with no motion. */
-  .journey-card.visible.art-reveal{animation-duration:var(--art-reveal-duration)!important}
-}
 .journey-card [hidden]{display:none!important}
 .journey-intro,.journey-next{
   width:100%;height:100%;min-height:0;min-width:0;
-  padding:max(16px,var(--st)) max(20px,var(--sr)) max(16px,var(--sb)) max(20px,var(--sl));
+  padding:max(12px,var(--st)) max(16px,var(--sr)) max(12px,var(--sb)) max(16px,var(--sl));
   display:flex;flex-direction:column;justify-content:center;align-items:center;
-  gap:clamp(8px,2dvh,20px);text-align:center;
+  gap:clamp(8px,2dvh,36px);text-align:center;
 }
-.journey-intro h2{font:400 clamp(2.5rem,8vmin,5rem)/1 var(--serif);letter-spacing:.03em;margin:0 0 .22em}
+.journey-card[data-kind="intro"]{
+  color:#2a3c2e;
+  background:radial-gradient(ellipse 49% 57% at 50% 52%,#f7edd7fa 9%,#fff2d8cb 43%,#ffefd500 93%),
+    url('./art/quiet-pond-desktop.webp') center 48%/cover;
+}
+.journey-intro{gap:0}
+.plum-seal{width:clamp(36px,7vmin,108px);margin-bottom:2.8vmin;transform:rotate(-9deg)}
+.journey-intro h2{font:400 clamp(2.7rem,10vmin,12rem)/1 var(--serif);letter-spacing:-.035em;margin:0}
+.journey-intro p{
+  margin:2.2vmin 0 7vmin;letter-spacing:.32em;text-transform:uppercase;
+  font-size:clamp(.69rem,1.55vmin,2rem);font-weight:550;
+}
 .journey-intro button{
-  border:1px solid #e2d5a885;border-radius:999px;
-  background:#315b4a;color:inherit;min-height:44px;padding:.55rem 1.35rem;cursor:pointer
+  font:400 clamp(18px,2.6vmin,46px)/1.2 var(--serif);
+  border:0;border-radius:.48em;
+  color:#fff6dc;min-height:44px;padding:.72em 1.6em;cursor:pointer;
+  background:linear-gradient(145deg,#395e47bb,#17352de0),url('./art/jade.webp') center/cover;
+  box-shadow:inset 0 1px 3px #ffffcbaa,inset 0 -2px 2px #1b302b,0 4px 8px #36241150;
 }
-#begin-silent{background:transparent;border-color:transparent;color:#e3dec5;font-size:.92rem}
+#begin-silent{
+  margin-top:1.3vmin;background:none;box-shadow:none;color:#24392c;
+  font:500 clamp(14px,1.85vmin,33px)/1.3 system-ui;text-shadow:0 0 5px #fff6e0;
+}
+.journey-intro button:hover{filter:brightness(1.12)}
+#begin-silent:hover{text-decoration:underline;text-underline-offset:.32em}
 .journey-next{position:relative;border:0;background:none;color:inherit;cursor:pointer}
 .journey-next:focus-visible{outline:2px solid #d8d7a7;outline-offset:-6px}
-.journey-intro button:focus-visible{outline-color:#e2d5a8}
-.journey-quote{max-width:24ch;font:400 clamp(1.75rem,min(6.4vw,10dvh),4rem)/1.23 var(--serif);text-wrap:balance}
-@keyframes settle-farewell{from{opacity:0}to{opacity:1}}
-.journey-card[data-kind="farewell"] .journey-farewell{animation:settle-farewell .8s ease-out both}
-.journey-farewell .journey-quote{max-width:32ch;font-size:clamp(1.4rem,min(5.8vw,9dvh),3.25rem)}
-#farewell-message{max-width:38ch;color:#f0e0c4;font:400 clamp(1rem,3.6dvh,1.3rem)/1.45 var(--serif)}
-.journey-mark{font-size:1.32rem;line-height:1;color:#dbd9ad;margin-top:.45em}
+#journey-title{
+  color:#dfc998;max-width:55ch;letter-spacing:.08em;text-wrap:balance;
+  font:400 clamp(15px,2.5vmin,43px)/1.3 var(--serif);margin-bottom:2vmin;
+}
+.journey-quote{max-width:25ch;font:400 clamp(1.45rem,min(6.8vw,8dvh),6rem)/1.24 var(--serif);text-wrap:balance}
+.journey-mark{width:clamp(28px,4vmin,70px);color:#e2c998;flex:none;margin-top:1.6vmin}
 .journey-next picture{display:contents}
 .journey-art{
-  display:block;width:min(calc(100vw - 44px - var(--sl) - var(--sr)),
-    calc(100dvh - 74px - var(--st) - var(--sb)),690px);aspect-ratio:1;
-  object-fit:contain;border:1px solid #f4e7c87a;box-shadow:0 16px 44px #091a1680
+  display:block;min-height:0;width:auto;height:auto;
+  max-width:calc(100vw - 40px - var(--sl) - var(--sr));
+  max-height:calc(100dvh - 150px - var(--st) - var(--sb));
+  object-fit:contain;box-shadow:0 16px 44px #091a1680;
 }
-.cell.gateway,.cell.gateway.selected{
-  color:#fff7e0;background:radial-gradient(ellipse at 28% 23%,#9eba83 0%,#587c57 47%,#325b49 86%);
+.journey-card[data-kind=art] .journey-next{gap:clamp(5px,1.4dvh,24px)}
+.journey-card[data-kind=art] .journey-mark{margin:0}
+.journey-card[data-kind=art] .journey-art{
+  width:min(calc(100vw - 40px - var(--sl) - var(--sr)),calc((100dvh - var(--st) - var(--sb) - clamp(90px,15dvh,260px)) * var(--print-ratio,1)));
+  max-height:none;aspect-ratio:var(--print-ratio,1);
 }
-.cell.gateway span{-webkit-text-stroke:0;text-shadow:0 1px 2px #254638;font-size:.67em}
-.number:disabled{opacity:.73}
-
-/* Use tall desktop windows, not the physical panel resolution: Windows display
-   scaling and browser chrome reduce the space the page actually has. */
-@media (min-width:1200px) and (min-height:820px) and (orientation:landscape){
-  main{
-    --key-height:clamp(58px,6.1dvh,116px);
-    --board-size:min(74vw,76dvh,1640px);
+.journey-credit{color:#f0e0c4;font-size:clamp(.75rem,1.7vmin,2rem);line-height:1.3;max-width:45em;text-wrap:balance}
+.journey-farewell .journey-quote{max-width:32ch;font-size:clamp(1.4rem,min(5.8vw,9dvh),5rem)}
+#farewell-message{max-width:38ch;color:#f0e0c4;font:400 clamp(1rem,3.6vmin,2rem)/1.45 var(--serif)}
+@media(orientation:portrait){
+  .journey-card[data-kind="intro"]{
+    background:radial-gradient(ellipse 81% 49% at 50% 51%,#f7edd7f5 12%,#fff2d8c9 47%,#ffefd500 93%),
+      url('./art/quiet-pond.webp') 28% 50%/cover;
   }
-  .board{--tile-art:url('./art/quiet-pond-desktop.webp')}
-  .cell{font-size:clamp(35px,6.2cqw,96px)}
-  .cell span{-webkit-text-stroke:clamp(1.35px,.19cqw,3px) #fff9e8}
-  .cell.gateway span{-webkit-text-stroke:0}
-  .keypad{gap:clamp(6px,.55dvh,12px)}
-  .number{font-size:clamp(32px,calc(var(--board-size) / 19),80px)}
-  .journey-art{width:min(74vw,83dvh,1320px)}
+  .journey-intro h2{font-size:13vw}
+  .plum-seal{width:12vw;margin-bottom:5vw}
+  .journey-intro p{margin:4vw 0 12vw}
 }
-
-/* The board shows an intentional square crop; the artwork card keeps the entire print. */
-.board[data-scene="pond"]{--tile-art:url('./art/lake-biwa-board.webp')}
-.board[data-scene="pond"] .cell.filled::before{opacity:.55}
-.board[data-scene="pond"].solved .cell.filled::before{opacity:.73}
-.board[data-scene="rain"]{--tile-art:url('./art/karasaki-board.webp')}
-.board[data-scene="rain"] .cell.filled::before{opacity:.51}
-.board[data-scene="rain"].solved .cell.filled::before{opacity:.72}
-.journey-card[data-art="pond"]{--print-ratio:1.446;--print-height:1037}
-.journey-card[data-art="rain"]{--print-ratio:1.537;--print-height:976}
-.board[data-scene="snow"]{--tile-art:url('./art/hira-board.webp')}
-.board[data-scene="geese"]{--tile-art:url('./art/katada-board.webp')}
-.board:is([data-scene="snow"],[data-scene="geese"]) .cell.filled::before{opacity:.55}
-.board:is([data-scene="snow"],[data-scene="geese"]).solved .cell.filled::before{opacity:.74}
-.journey-card[data-art="snow"]{--print-ratio:1.5136;--print-height:991}
-.journey-card[data-art="geese"]{--print-ratio:1.5322;--print-height:979}
-.journey-card:is([data-art="pond"],[data-art="rain"],[data-art="snow"],[data-art="geese"]) .journey-art{
-  width:min(calc(100vw - 40px - var(--sl) - var(--sr)),
-    calc((100dvh - 120px - var(--st) - var(--sb)) * var(--print-ratio)),1500px);
-  aspect-ratio:1500 / var(--print-height);
-}
-.journey-credit{
-  color:#f0e0c4;font-size:clamp(.75rem,1.5vw,1rem);
-  line-height:1.25;max-width:37em;
-}
-
-/* A failed save should be visible without moving the board or blocking play. */
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition:none!important}}
 .save-notice{position:fixed;z-index:10;inset:auto max(12px,var(--sr)) max(12px,var(--sb)) max(12px,var(--sl));width:fit-content;max-width:min(30rem,calc(100% - 24px));margin:0 auto;padding:.45rem .75rem;border-radius:.65rem;background:#fbf3e2;color:#342c20;box-shadow:0 2px 10px #271d2526;font-size:.9rem;line-height:1.25;text-align:center;pointer-events:none}
 .save-notice:empty{padding:0;opacity:0}
 
-.board[data-scene="campaign"] .cell.filled::before{opacity:.52}
-.board[data-scene="campaign"].solved .cell.filled::before{opacity:.74}
-.journey-card[data-art="campaign"] .journey-art{
-  width:min(calc(100vw - 40px - var(--sl) - var(--sr)),
-    calc((100dvh - 120px - var(--st) - var(--sb)) * var(--print-ratio)),1500px);
-  aspect-ratio:var(--print-width) / var(--print-height);
-  object-fit:contain;
-}
 .settings-actions a{color:#305540;font-size:.9rem;text-underline-offset:.2em;align-self:center}
