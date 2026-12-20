@@ -6,8 +6,9 @@
 <meta name="theme-color" content="#dcd0b8">
 <meta name="description" content="A quiet Sudoku journey through a garden.">
 <title>Still Garden · A Sudoku journey</title>
-<link rel="stylesheet" href="./style.css?v=82">
-<script type="module" src="./app.mjs?v=82"></script>
+<link rel="icon" type="image/svg+xml" href="./art/plum.svg">
+<link rel="stylesheet" href="./style.css?v=3d3">
+<script type="module" src="./app.mjs?v=3d-scene-beds-1"></script>
 </head>
 <body>
 <main>
@@ -20,14 +21,14 @@
     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 7h12M6 12h12M6 17h12"/></svg>
   </button>
 </div>
-<div class="garden-stones" aria-hidden="true"><i></i><i></i><i></i></div>
+
 <h1 id="heading" class="sr-only">Still Garden</h1>
 </section>
 <section class="play" aria-label="Sudoku puzzle">
 <div class="play-wrap">
 <div id="board" class="board" role="group" aria-label="Sudoku board" aria-describedby="touch-help"></div>
 <div id="keypad" class="keypad" role="group" aria-label="Choose a number"></div>
-<p id="touch-help" class="sr-only">Choose an empty square or a number. A number chosen first stays selected. Tap it again to clear it.</p>
+<p id="touch-help" class="sr-only">Open a jade blossom to uncover a clue. Choose an empty square or a number. A number chosen first stays selected. Tap it again to clear it.</p>
 <p id="status" role="status" class="sr-only"></p>
 <p id="save-notice" role="status" class="save-notice"></p>
 <dialog id="settings" aria-labelledby="settings-title">
@@ -48,7 +49,7 @@
         <li><a href="https://freesound.org/s/333987/" target="_blank" rel="noopener noreferrer">stream2.wav</a> by gluckose (CC0).</li>
         <li><a href="https://freesound.org/s/95624/" target="_blank" rel="noopener noreferrer">taiko1.aif</a> by whatsanickname4u (<a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener noreferrer">CC BY 3.0</a>).</li>
       </ul>
-      <p>Excerpts trimmed, filtered, and leveled. Wind and brook crossfaded for looping.</p>
+      <p>Excerpts trimmed, filtered, and leveled. Background recordings were level-matched and crossfaded for looping. See the full credits for sources.</p>
     </details>
     <details class="sound-credits">
       <summary>Artwork credits</summary>
@@ -75,11 +76,14 @@
 </section>
 <section id="journey-card" class="journey-card" aria-label="Journey transition" inert>
   <div id="journey-intro" class="journey-intro" hidden>
+    <img class="plum-seal" alt="" src="./art/plum.svg">
     <h2>Still Garden</h2>
+    <p>A Sudoku journey</p>
     <button id="begin-journey" type="button">Begin your journey</button>
     <button id="begin-silent" type="button">Begin without sound</button>
   </div>
   <button id="journey-next" class="journey-next" type="button" hidden>
+    <span id="journey-title"></span>
     <span id="journey-quote" class="journey-quote"></span>
     <picture>
       <source id="journey-desktop-art" media="(min-width:1200px) and (min-height:820px) and (orientation:landscape)" srcset="./art/quiet-pond-desktop.webp">
@@ -87,13 +91,13 @@
         alt="An ink painting of a plum tree leaning over still water">
     </picture>
     <span id="journey-credit" class="journey-credit" hidden></span>
-    <span class="journey-mark" aria-hidden="true">◌</span>
+    <svg class="journey-mark" aria-hidden="true" viewBox="0 0 48 24"><path d="M3 12H44M34 3L44 12L34 21" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>
   </button>
   <button id="journey-farewell" class="journey-next journey-farewell" type="button" hidden
     aria-label="Return to the completed garden" aria-describedby="farewell-title farewell-message">
     <span id="farewell-title" class="journey-quote">The puzzle is complete.<br>The journey is yours to continue.</span>
     <span id="farewell-message">Thank you for spending this time with us. The garden will be here whenever you’d like to begin again.</span>
-    <span class="journey-mark" aria-hidden="true">◌</span>
+    <svg class="journey-mark" aria-hidden="true" viewBox="0 0 48 24"><path d="M3 12H44M34 3L44 12L34 21" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>
   </button>
 </section>
 </main>

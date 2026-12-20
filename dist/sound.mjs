@@ -1,7 +1,8 @@
+import {ambienceFor, bedFiles} from './ambience.mjs?v=1';
+
 let ctx, bus, ambienceGain, effectsGain;
 let enabled = false, scene = 'garden', activeBed = null, bedRequest = null, failedBed = null;
 let strikes = [], strikesLoading = null, strikeIndex = 0;
-const bedFiles = { garden: 'garden-wind.mp3', pond: 'pond-brook.mp3' };
 const strikeFiles = ['nagado-ring-a.wav', 'nagado-ring-b.wav'];
 export const defaultMix = Object.freeze({ ambience: 70, effects: 75 });
 let mix = defaultMix, ceremony = false;
@@ -81,7 +82,7 @@ function requestBed() {
   cancelBedRequest();
   const ticket = { scene, controller: new AbortController() };
   bedRequest = ticket;
-  decode(bedFiles[scene], ticket.controller.signal).then(buffer => {
+  decode(bedFiles[scene] + '?v=scene-beds-1', ticket.controller.signal).then(buffer => {
     if (bedRequest !== ticket || !enabled || scene !== ticket.scene) return;
     const source = ctx.createBufferSource();
     const fade = ctx.createGain();
@@ -89,7 +90,8 @@ function requestBed() {
     source.buffer = buffer;
     source.loop = true;
     fade.gain.setValueAtTime(0, now);
-    fade.gain.linearRampToValueAtTime(1, now + .55);
+    // Match the legacy brook to the garden reference without re-encoding it.
+    fade.gain.linearRampToValueAtTime(scene === 'pond' ? 0.59 : 1, now + .55);
     source.connect(fade).connect(ambienceGain);
     source.onended = () => { source.disconnect(); fade.disconnect(); };
     source.start(now);
@@ -113,7 +115,7 @@ function requestBed() {
 }
 
 export function setSoundScene(depth) {
-  const next = depth === 'pond' ? 'pond' : 'garden';
+  const next = ambienceFor(depth);
   if (next === scene) return;
   scene = next;
   failedBed = null;
@@ -128,7 +130,7 @@ function loadStrikes() {
   }).finally(() => { strikesLoading = null; });
 }
 
-export async function enableSound(depth = scene) {
+export async function enableSound(depth) {
   try {
     if (!ctx) {
       const Audio = window.AudioContext || window.webkitAudioContext;
@@ -149,7 +151,7 @@ export async function enableSound(depth = scene) {
     enabled = true;
     bus.gain.setTargetAtTime(.8, ctx.currentTime, .12);
     failedBed = null;
-    setSoundScene(depth);
+    if (depth !== undefined) setSoundScene(depth);
     requestBed();
     if (mix.effects > 0) loadStrikes();
     return true;
