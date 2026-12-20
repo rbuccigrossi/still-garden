@@ -32,7 +32,24 @@ for(let i=1;i<=9;i++){
   const b=document.createElement('button');b.type='button';b.className='number';b.textContent=i;b.style.setProperty('--grain',i*12+'%');b.addEventListener('click',()=>write(i));pad.append(b);digits.push(b);
 }
 const wrap=board.parentElement;
-const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+const systemMotion=matchMedia('(prefers-reduced-motion: reduce)');
+const animations=$('animations'), motionKey='still-garden-animations-v1';
+try {
+  const saved=localStorage.getItem(motionKey);
+  if(saved==='on'||saved==='off')animations.value=saved;
+} catch {}
+let reduceMotion;
+function syncMotion(){
+  animations.options[0].textContent=systemMotion.matches?'System (off)':'System (on)';
+  reduceMotion=animations.value==='system'?systemMotion.matches:animations.value==='off';
+  document.documentElement.classList.toggle('reduced-motion',reduceMotion);
+}
+syncMotion();
+systemMotion.addEventListener('change',syncMotion);
+animations.addEventListener('change',()=>{
+  syncMotion();
+  try {localStorage.setItem(motionKey,animations.value);} catch {}
+});
 let updateTiles,traveling=false,paintingReady=false,cardVersion=0;
 const notice=$('save-notice');
 function showSaveStatus(outcome){
@@ -163,7 +180,7 @@ function showCard(kind,{ring=true,reveal=false}={}){
     }).then(()=>{
       if(version!==cardVersion)return;
       cardEl.classList.remove('loading-art');
-      if(reveal&&!reduced.matches){
+      if(reveal&&!reduceMotion){
         cardEl.classList.add('art-reveal');
         const fade=cardEl.getAnimations().find(a=>a.animationName==='reveal-artwork');
         if(fade){
@@ -204,7 +221,7 @@ next.addEventListener('click',()=>{
       if(!returnToGarden(state))return;
       if(state.finished)state.celebrating='garden';
       save();
-      render({index:door.cell,jade:door.trigger==='clue',delay:reduced.matches?0:380});
+      render({index:door.cell,jade:door.trigger==='clue',delay:reduceMotion?0:380});
       showCard(null);
       status('Back at the garden square. '+valueAt(state,door.cell)+' is now in place.');
       if(state.finished){
@@ -212,7 +229,7 @@ next.addEventListener('click',()=>{
         setTimeout(()=>{
           traveling=false;
           showCard('art',{reveal:true});
-        },reduced.matches?0:1080);
+        },reduceMotion?0:1080);
       }
     }else if(state.finished){
       state.celebrating='farewell';save();showCard('farewell');
@@ -233,7 +250,8 @@ function tileURL(mode){
   return './art/'+file;
 }
 function refreshTiles(url,flip){
-  if(flip&&!reduced.matches){
+  if(reduceMotion)flip=null;
+  if(flip){
     const cell=cells[flip.index];
     cell.getAnimations().forEach(a=>a.cancel());
     cell.animate([
@@ -348,7 +366,7 @@ function apply(move,n,changed){
       traveling=false;
       showCard('quote');
       render();
-    },placed&&!reduced.matches?640:0);
+    },placed&&!reduceMotion?640:0);
     return;
   }
   render(move==='placed'||finished?{index:state.selected}:null);
@@ -415,7 +433,7 @@ if(state.celebrating==='farewell')showCard('farewell');
 else if(state.celebrating)showCard('art',{ring:false});
 else if(!state.started)showCard('intro');
 // Native buttons are also the playable fallback on devices without WebGL 2.
-import('./tiles.mjs').then(({createTiles})=>{
+import('./tiles.mjs?v=3d2').then(({createTiles})=>{
   updateTiles=createTiles(wrap,[...cells,...digits]);
   if(updateTiles)updateTiles(tileURL(state.mode));
 }).catch(error=>console.warn('Using the lightweight garden renderer.',error));

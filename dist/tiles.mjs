@@ -129,7 +129,7 @@ export function createTiles(wrap,buttons){
   const scene=new Scene(), camera=new OrthographicCamera(0,1,1,0,.1,5000);
   camera.position.z=2500;
   const geometry=new RoundedBoxGeometry(1,1,.22,4,.096);
-  const loader=new TextureLoader(), motion=matchMedia('(prefers-reduced-motion: reduce)');
+  const loader=new TextureLoader();
   const letters=glyphAtlas(), stone=loader.load('./art/jade.webp',requestDraw);
   const shared={stone:{value:stone},letters:{value:letters},printMap:{value:null}};
   const pieces=buttons.map((button,i)=>{
@@ -216,8 +216,10 @@ export function createTiles(wrap,buttons){
     pieces.forEach((piece,i)=>{
       const {mesh,button,uniforms:u}=piece, c=button.classList;
       const pad=i>=81, wrong=c.contains('wrong'), filled=c.contains('filled');
-      const turning=flip?.index===i&&!motion.matches;
-      if(changed||turning||!filled){
+      const turning=flip?.index===i;
+      // The filled state determines the resting face, even when no animation
+      // was requested. Leave other tiles' in-progress rotations uninterrupted.
+      if(piece.start===null||changed||turning||!filled){
         piece.start=turning?performance.now()+(flip.delay||0):null;
         mesh.rotation.set(0,filled&&!turning?Math.PI:0,0);
         mesh.scale.y=mesh.scale.x;

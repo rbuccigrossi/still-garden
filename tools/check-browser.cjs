@@ -18,7 +18,68 @@ const server=createServer(async(req,res)=>{
   }catch{res.writeHead(404).end();}
 });
 
+// Reproduce the digit-first placement in the first child. With WebGL the DOM
+// text can be correct while the mesh still shows blank porcelain. Compare the
+// rendered center of the tile with its known-good appearance after reload.
+async function checkTileFace(browser,url){
+  const page=await browser.newPage({viewport:{width:976,height:580},reducedMotion:'reduce'});
+  const tile=page.locator('.cell').nth(75);
+  const loaded=()=>page.waitForSelector('.is-3d .tiles',{state:'visible'});
+  async function face(target=tile){
+    await page.mouse.move(1,1);
+    await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))));
+    const {x,y,width,height}=await target.boundingBox();
+    return page.screenshot({clip:{x:x+width*.2,y:y+height*.2,width:width*.6,height:height*.6}});
+  }
+  await page.goto(url);
+  await page.click('#begin-journey');
+  await page.click('#journey-next');
+  await page.locator('.cell').first().click();
+  await page.click('#journey-next');
+  await loaded();
+  const blank=await face();
+  await page.locator('.number').first().click();
+  await tile.click();
+  assert.equal(await tile.textContent(),'1');
+  await page.keyboard.press('Escape');
+  const placed=await face();
+  await page.reload();
+  await loaded();
+  const restored=await face();
+  assert.ok(!blank.equals(restored),'restored tile should show artwork');
+  assert.ok(placed.equals(restored),'the painted 1 should be visible before reloading');
+  await page.click('#menu');
+  assert.equal(await page.locator('#animations option:checked').textContent(),'System (off)');
+  await page.selectOption('#animations','on');
+  await page.click('#close-settings');
+  await page.reload();
+  await loaded();
+  assert.equal(await page.inputValue('#animations'),'on');
+  // Check that opting in restores the 3D turn under the same system preference.
+  const first=page.locator('.cell').first();
+  const before=await face(first);
+  const {x,y,width,height}=await first.boundingBox();
+  await page.clock.install({time:new Date('2026-01-01T00:00:00Z')});
+  await page.clock.pauseAt(new Date('2026-01-01T00:00:01Z'));
+  await page.evaluate(()=>{
+    document.querySelector('.cell').click();
+    document.querySelectorAll('.number')[7].click();
+  });
+  await page.clock.runFor(300);
+  const midway=await page.screenshot({clip:{x:x+width*.2,y:y+height*.2,width:width*.6,height:height*.6}});
+  await page.clock.runFor(400);
+  await page.clock.resume();
+  const after=await face(first);
+  assert.ok(!before.equals(midway)&&!midway.equals(after)&&!before.equals(after),'flip shows three distinct frames');
+  await page.reload();
+  await loaded();
+  assert.ok(after.equals(await face(first)),'animated placement ends on the painted face');
+  await page.close();
+  console.log('Instant and animated WebGL placements match the restored paintings');
+}
+
 async function check(browser,url){
+  await checkTileFace(browser,url);
   const {campaign}=await import('../dist/full-boards.mjs');
   const {fullScenes}=await import('../dist/full-scenes.mjs');
   const {fresh}=await import('../dist/puzzles.mjs');

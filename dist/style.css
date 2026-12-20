@@ -121,6 +121,7 @@ dialog h2{font:clamp(25px,4vw,33px) var(--serif);margin:0 0 10px}
 dialog p{line-height:1.5}
 .volume{display:grid;grid-template-columns:1fr auto;align-items:center;gap:0 8px;margin-top:8px}
 .volume label{font-weight:600}
+.volume select{font:inherit;color:inherit;background:#fffaf0;border:1px solid #b0a286;border-radius:8px;padding:7px;min-height:42px}
 .volume output{font-variant-numeric:tabular-nums;color:#475d46;font-size:.9rem}
 .volume input{grid-column:1/-1;width:100%;height:42px;margin:0;accent-color:#426451;touch-action:pan-y}
 .volume input:focus-visible{outline:2px solid #27765c;outline-offset:1px}
@@ -212,7 +213,7 @@ dialog button.primary{background:#365747;color:#fff7e9;border-color:#365747}
   .plum-seal{width:12vw;margin-bottom:5vw}
   .journey-intro p{margin:4vw 0 12vw}
 }
-@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition:none!important}}
+.reduced-motion *,.reduced-motion *::before,.reduced-motion *::after{animation-duration:.01ms!important;transition:none!important}
 .save-notice{position:fixed;z-index:10;inset:auto max(12px,var(--sr)) max(12px,var(--sb)) max(12px,var(--sl));width:fit-content;max-width:min(30rem,calc(100% - 24px));margin:0 auto;padding:.45rem .75rem;border-radius:.65rem;background:#fbf3e2;color:#342c20;box-shadow:0 2px 10px #271d2526;font-size:.9rem;line-height:1.25;text-align:center;pointer-events:none}
 .save-notice:empty{padding:0;opacity:0}
 

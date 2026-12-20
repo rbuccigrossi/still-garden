@@ -13,6 +13,7 @@ Each jade blossom holds a hidden clue. Open any one, solve the smaller puzzle, a
 - Tap or click an empty tile, then choose a digit. Choose a digit first to keep using it, or pick up a number from a painted tile. Select the same digit again to clear it.
 - Use arrow keys to move, **Enter** or **Space** to choose the focused tile, **1–9** to enter a number, and **Escape** to clear a selection. Use **Tab** to reach other controls.
 - A mistake fades away. A correct placement flips the porcelain to show its part of the picture. After the final turn, the complete unnumbered artwork fades in and stays until you continue.
+- **Menu → Animations** follows your device by default. Choose **On** for 3D flips and artwork fades or **Off** to reveal each piece immediately. The game remembers this choice separately from puzzle progress.
 - Progress stays in the same browser profile and origin. The default game and `?journey=full` use the existing full campaign save. The old five-board and pacing playtests are at `?playtest=short` and `?playtest=pace`, each with its original save key.
 
 [Phone view](docs/portrait.webp) · [Completed print](docs/painting.webp) · [Art and sound credits](dist/credits.html)
