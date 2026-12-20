@@ -35,7 +35,7 @@ function count(b){
   for(const n of options(b,i)){const c=b.slice();c[i]=n;sum+=count(c);if(sum>1)break;}
   return sum;
 }
-for(const puzzle of Object.keys(sets))for(const mode of Object.keys(sets[puzzle]))test(puzzle+' '+mode+' has a unique solution reachable by singles without notation',()=>{
+for(const puzzle of Object.keys(sets).filter(p=>p!=='full'))for(const mode of Object.keys(sets[puzzle]))test(puzzle+' '+mode+' has a unique solution reachable by singles without notation',()=>{
   const s=fresh(puzzle), fixture=boardFor(s,mode);
   for(const unit of units)assert.equal(new Set(unit.map(i=>fixture.solution[i])).size,9);
   const start=fixture.solution.map((v,i)=>given(s,i,mode)||(mode==='garden'&&doorsFor(s).some(d=>d.parent===mode&&d.cell===i&&d.trigger==='clue'))?v:0);

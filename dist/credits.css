@@ -1,0 +1,8 @@
+:root{color-scheme:light;background:#f3ead7;color:#332c23;font:1rem/1.55 Georgia,serif}
+body{margin:0}
+main{max-width:42rem;padding:clamp(1.2rem,5vw,3rem);margin:auto}
+h1,h2,h3{line-height:1.2;font-weight:500}
+h1{font-size:clamp(2.2rem,7vw,3.5rem);margin:.2em 0 .8em}
+section{margin:2rem 0}
+a{color:#315c46;text-underline-offset:.17em}
+li{margin:.45em 0}

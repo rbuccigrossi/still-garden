@@ -1,4 +1,4 @@
-import {select,place,canPlace,valueAt,complete} from './puzzles.mjs?v=pace';
+import {select,place,canPlace,valueAt,complete} from './puzzles.mjs?v=82';
 
 export const selection=()=>({digit:null,target:null});
 export function clearSelection(p){p.digit=null;p.target=null;}

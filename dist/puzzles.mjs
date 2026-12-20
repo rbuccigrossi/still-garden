@@ -1,3 +1,5 @@
+import {campaign} from './full-boards.mjs?v=82';
+
 const board=(digits,holes)=>Object.freeze({solution:Object.freeze([...digits].map(Number)),blanks:Object.freeze(holes)});
 const original='534678912672195348198342567859761423426853791713924856961537284287419635345286179';
 const earlierSets={
@@ -43,7 +45,14 @@ const pace=Object.freeze({
   snow:withGivens(board('164825379853971246279634581382749615496158723517362498925413867641587932738296154',[]),'164005009050970000009000000082009005000108000500300490000000800000087030700200154'),
 });
 const paceSeeds=Object.freeze({pond:47,rain:3,snow:68});
-export const sets=Object.freeze({...earlierSets,journey,wander,sparse,pace});
+const authoredBoard=({solution,givens})=>board(solution,
+  [...givens].flatMap((digit,cell)=>digit==='0'?[cell]:[])
+);
+const full=campaign?Object.freeze({
+  garden:authoredBoard(campaign.parent),
+  ...Object.fromEntries(campaign.doors.map(d=>[d.id,authoredBoard(d.child)]))
+}):null;
+export const sets=Object.freeze({...earlierSets,journey,wander,sparse,pace,...(full?{full}:{})});
 
 // Door IDs survive save/reload; parent cells and matching child givens are authored here.
 const doors=Object.freeze([
@@ -57,25 +66,41 @@ const paceDoors=Object.freeze(doors.map(d=>Object.hasOwn(paceSeeds,d.child)
   ?Object.freeze({...d,seed:paceSeeds[d.child]})
   :d
 ));
+const fullDoors=Object.freeze(campaign?.doors.map(d=>Object.freeze({
+  id:d.id,parent:'garden',cell:d.cell,child:d.id,seed:d.child.anchor,trigger:d.trigger
+}))??[]);
+const fullDoorByCell=new Map(fullDoors.map(d=>[d.cell,d]));
+const fullDoorByChild=new Map(fullDoors.map(d=>[d.child,d]));
 export function doorsFor(s){
+  if(s.puzzle==='full')return fullDoors;
   return (s.puzzle==='pace'?paceDoors:doors).filter(d=>Object.hasOwn(sets[s.puzzle],d.child));
 }
-export function doorAt(s,i,mode=s.mode){return doorsFor(s).find(d=>d.parent===mode&&d.cell===i);}
-export function entryDoor(s){return doorsFor(s).find(d=>d.child===s.mode);}
+export function doorAt(s,i,mode=s.mode){
+  if(s.puzzle==='full')return mode==='garden'?fullDoorByCell.get(i):undefined;
+  return doorsFor(s).find(d=>d.parent===mode&&d.cell===i);
+}
+export function entryDoor(s){
+  return s.puzzle==='full'?fullDoorByChild.get(s.mode):doorsFor(s).find(d=>d.child===s.mode);
+}
 export function doorReturned(s,d){return s.returnedDoors.includes(d.id);}
 export function boardFor(s,mode=s.mode){return sets[s.puzzle][mode];}
 export function given(s,i,mode=s.mode){
   return doorAt(s,i,mode)?.trigger!=='clue'&&!boardFor(s,mode).blanks.includes(i);
 }
 export function fresh(puzzle='sparse'){
-  return {v:2,puzzle,mode:'garden',started:false,celebrating:null,finished:false,selected:gate,
+  return {v:2,puzzle,...(puzzle==='full'?{campaignVersion:campaign.version}:{}),mode:'garden',started:false,celebrating:null,finished:false,selected:gate,
     openedDoors:[],returnedDoors:[],...Object.fromEntries(Object.keys(sets[puzzle]).map(id=>[id,{}]))};
 }
 export function hydrate(raw,defaultPuzzle='sparse'){
   try{
     const saved=JSON.parse(raw);
     if(![1,2].includes(saved?.v))return fresh(defaultPuzzle);
-    const s=fresh(Object.hasOwn(sets,saved.puzzle)?saved.puzzle:defaultPuzzle==='pace'?'pace':'first');
+    const preset=defaultPuzzle==='full'?'full':
+      Object.hasOwn(sets,saved.puzzle)&&saved.puzzle!=='full'?saved.puzzle:defaultPuzzle==='pace'?'pace':'first';
+    if(defaultPuzzle==='full'&&(saved.puzzle!=='full'||saved.campaignVersion!==campaign.version)){
+      return fresh('full');
+    }
+    const s=fresh(preset);
     for(const mode of Object.keys(sets[s.puzzle])){
       const b=boardFor(s,mode);
       for(const i of b.blanks)if(saved[mode]?.[i]===b.solution[i])s[mode][i]=saved[mode][i];
@@ -106,7 +131,7 @@ export const complete=(s,mode)=>boardFor(s,mode).blanks.every(i=>s[mode][i]===bo
 function journeyComplete(s){return complete(s,'garden')&&doorsFor(s).every(d=>doorReturned(s,d));}
 // Older playtests retain their tutorial lock. The free-order garden never locks
 // ordinary placements while a jade clue is still hidden.
-export const isFreeOrder=s=>s.puzzle==='wander'||s.puzzle==='sparse'||s.puzzle==='pace';
+export const isFreeOrder=s=>s.puzzle==='wander'||s.puzzle==='sparse'||s.puzzle==='pace'||s.puzzle==='full';
 export const isGateLocked=s=>!isFreeOrder(s)&&doorsFor(s).some(
   d=>d.parent===s.mode&&d.trigger==='clue'&&!doorReturned(s,d)
 );

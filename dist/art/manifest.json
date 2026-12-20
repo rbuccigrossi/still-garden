@@ -1,0 +1,58 @@
+[
+  {
+    "id": "met-37086",
+    "title": "The Autumn Moon at Ishiyama on Lake Biwa",
+    "artist": "Utagawa Hiroshige",
+    "alt": "A pale moon, bridge and hillside above Lake Biwa.",
+    "board": "lake-biwa-board.webp",
+    "full": "lake-biwa-full.webp",
+    "width": 1500,
+    "height": 1037,
+    "source": "https://www.metmuseum.org/art/collection/search/37086",
+    "license": "CC0 1.0",
+    "credit": "Utagawa Hiroshige · ca. 1835 · The Metropolitan Museum of Art",
+    "rights_record": "https://collectionapi.metmuseum.org/public/collection/v1/objects/37086"
+  },
+  {
+    "id": "met-36531",
+    "title": "Night Rain at Karasaki",
+    "artist": "Utagawa Hiroshige",
+    "alt": "Night rain over an ancient pine and small boats.",
+    "board": "karasaki-board.webp",
+    "full": "karasaki-full.webp",
+    "width": 1500,
+    "height": 976,
+    "source": "https://www.metmuseum.org/art/collection/search/36531",
+    "license": "CC0 1.0",
+    "credit": "Utagawa Hiroshige · ca. 1835 · The Metropolitan Museum of Art",
+    "rights_record": "https://collectionapi.metmuseum.org/public/collection/v1/objects/36531"
+  },
+  {
+    "id": "met-36533",
+    "title": "Evening Snow on Hira, Lake Biwa",
+    "artist": "Utagawa Hiroshige",
+    "alt": "Snowy slopes and dark trees at dusk.",
+    "board": "hira-board.webp",
+    "full": "hira-full.webp",
+    "width": 1500,
+    "height": 991,
+    "source": "https://www.metmuseum.org/art/collection/search/36533",
+    "license": "CC0 1.0",
+    "credit": "Utagawa Hiroshige · ca. 1835 · The Metropolitan Museum of Art",
+    "rights_record": "https://collectionapi.metmuseum.org/public/collection/v1/objects/36533"
+  },
+  {
+    "id": "met-36530",
+    "title": "Geese Alighting at Katada, Lake Biwa",
+    "artist": "Utagawa Hiroshige",
+    "alt": "A line of geese approaching the lake above a temple.",
+    "board": "katada-board.webp",
+    "full": "katada-full.webp",
+    "width": 1500,
+    "height": 979,
+    "source": "https://www.metmuseum.org/art/collection/search/36530",
+    "license": "CC0 1.0",
+    "credit": "Utagawa Hiroshige · ca. 1835 · The Metropolitan Museum of Art",
+    "rights_record": "https://collectionapi.metmuseum.org/public/collection/v1/objects/36530"
+  }
+]
