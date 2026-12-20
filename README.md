@@ -20,7 +20,7 @@ Each jade blossom holds a hidden clue. Open any one, solve the smaller puzzle, a
 
 ### Transfer progress between devices
 
-Open **Menu → Progress backup → Download progress** to save a JSON file. On another device, choose **Restore progress** from the title screen or **Menu → Progress backup → Choose backup file**. Check the preview, then confirm **Replace progress**. Restoring replaces the current journey on that device rather than merging saves, so download a separate backup there first if you want to keep both. Files are read locally; no account, server upload, or automatic sync is involved. Sound preferences stay on each device. Full and short playtest backups restore only into the matching journey.
+Open **Menu → Progress backup → Download progress** to save a JSON file. On another device, choose **Restore progress** from the title screen or **Menu → Progress backup → Restore backup file…**. Check the preview, then confirm **Replace progress**. Restoring replaces the current journey on that device rather than merging saves, so download a separate backup there first if you want to keep both. Files are read locally; no account, server upload, or automatic sync is involved. Sound preferences stay on each device. Full and short playtest backups restore only into the matching journey.
 
 ### Install as a web app
 
