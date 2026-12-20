@@ -14,10 +14,11 @@ button:focus-visible{outline:2px solid #27765c;outline-offset:2px;z-index:1}
 main{
   position:relative;isolation:isolate;display:grid;place-items:center;
   height:100vh;height:100dvh;
+  --frame-height:100dvh;
   padding:var(--st) var(--sr) var(--sb) var(--sl);
   background:#e4cdb0;
   --width:calc(100vw - var(--sl) - var(--sr));
-  --height:calc(100dvh - var(--st) - var(--sb));
+  --height:calc(var(--frame-height) - var(--st) - var(--sb));
   --board-size:min(calc(var(--width) * .942),calc((var(--height) - 112px) / 1.17));
   --tile:calc(var(--board-size) / 9.47);
 }
@@ -112,7 +113,7 @@ main::before{
   .keypad{width:var(--tile);height:var(--board-size);grid-template-columns:1fr;grid-template-rows:repeat(9,minmax(0,1fr))}
 }
 dialog{
-  width:min(calc(100vi - 24px),380px);max-height:calc(100dvh - 24px);
+  width:min(calc(100vi - 24px),380px);max-height:calc(var(--frame-height) - 24px);
   color:#263a2c;background:#fcf7eb;border:1px solid #a68f70;border-radius:15px;
   padding:clamp(14px,4vw,24px);box-shadow:0 9px 40px #382d2860
 }
@@ -193,13 +194,13 @@ dialog button.primary{background:#365747;color:#fff7e9;border-color:#365747}
 .journey-art{
   display:block;min-height:0;width:auto;height:auto;
   max-width:calc(100vw - 40px - var(--sl) - var(--sr));
-  max-height:calc(100dvh - 150px - var(--st) - var(--sb));
+  max-height:calc(var(--frame-height) - 150px - var(--st) - var(--sb));
   object-fit:contain;box-shadow:0 16px 44px #091a1680;
 }
 .journey-card[data-kind=art] .journey-next{gap:clamp(5px,1.4dvh,24px)}
 .journey-card[data-kind=art] .journey-mark{margin:0}
 .journey-card[data-kind=art] .journey-art{
-  width:min(calc(100vw - 40px - var(--sl) - var(--sr)),calc((100dvh - var(--st) - var(--sb) - clamp(90px,15dvh,260px)) * var(--print-ratio,1)));
+  width:min(calc(100vw - 40px - var(--sl) - var(--sr)),calc((var(--frame-height) - var(--st) - var(--sb) - clamp(90px,15dvh,260px)) * var(--print-ratio,1)));
   max-height:none;aspect-ratio:var(--print-ratio,1);
 }
 .journey-credit{color:#f0e0c4;font-size:clamp(.75rem,1.7vmin,2rem);line-height:1.3;max-width:45em;text-wrap:balance}
@@ -218,3 +219,23 @@ dialog button.primary{background:#365747;color:#fff7e9;border-color:#365747}
 .save-notice:empty{padding:0;opacity:0}
 
 .settings-actions a{color:#305540;font-size:.9rem;text-underline-offset:.2em;align-self:center}
+
+
+/* A Home Screen app has no browser toolbar to follow. Anchor it to the
+   viewport instead of letting WebKit keep a shifted document after rotation. */
+@supports (-webkit-touch-callout: none) {
+  @media (display-mode: standalone) {
+    :root{background:#dcd0b8}
+    html,body{overflow:clip}
+    body{position:fixed;inset:0;height:auto;container-type:size}
+    main{height:100%;--frame-height:100cqh}
+  }
+  @media (display-mode: standalone) and (orientation: portrait) {
+    /* Keep the white iOS status glyphs legible over the full-bleed sand. */
+    body::after{
+      content:"";position:absolute;inset:0 0 auto;z-index:20;
+      height:var(--st);pointer-events:none;
+      background:linear-gradient(#29271dbf 65%,#29271d00);
+    }
+  }
+}
