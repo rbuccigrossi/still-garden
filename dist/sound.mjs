@@ -2,7 +2,7 @@ import {ambienceFor, bedFiles} from './ambience.mjs?v=1';
 
 let ctx, bus, ambienceGain, effectsGain;
 let enabled = false, scene = 'garden', activeBed = null, bedRequest = null, failedBed = null;
-const cueFiles = { vibes: 'vibraphone-c5.mp3', taiko: 'deep-taiko.mp3' };
+const cueFiles = { vibes: 'vibraphone-c5.mp3', taiko: 'deep-taiko.mp3?v=tv-1' };
 const cueBuffers = new Map(), cueLoads = new Set();
 // B♭4 → C5 → E♭5 → G5 → F5. The tempo comes from the player.
 const phrase = [466.16, 523.25, 622.25, 783.99, 698.46];
