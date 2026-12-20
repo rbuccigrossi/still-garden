@@ -65,3 +65,7 @@ Night Rain uses Hiroshige’s [*Night Rain at Karasaki*](https://www.metmuseum.o
 A new journey shows three tappable jade givens, with the rest of the prototype’s givens still visible. Tap any of the three or solve an ordinary square; no first stop is enforced. The center square looks like any other blank and still opens Night Rain on a correct placement. Each child returns to its own tile. Older two- and three-board saves stay intact; **Menu → Begin again** starts the new five-board playtest.
 
 Evening Snow uses [*Evening Snow on Hira, Lake Biwa*](https://www.metmuseum.org/art/collection/search/36533) (JP54), and Returning Geese uses [*Geese Alighting at Katada, Lake Biwa*](https://www.metmuseum.org/art/collection/search/36530) (JP51). Both are by Hiroshige, ca. 1835, from The Met, [Open Access / CC0](https://www.metmuseum.org/policies/image-resources). Board crops follow the same treatment as the earlier prints.
+
+### Sparser playtest
+
+A fresh journey (or **Menu → Begin again…**) keeps the free-order outer garden and uses four less-filled versions of its children: Quiet Pond starts with 23 digits, Night Rain 27, Evening Snow 24, and Returning Geese 25. Each still solves with naked and hidden singles and keeps its original solution, link digit, artwork, and quote. Existing saves continue using their original puzzles.

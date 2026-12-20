@@ -65,7 +65,7 @@ test('saved v1 progress keeps original boards; a fresh journey uses harder board
   state.v=1;state.opened=true;delete state.openedDoors;delete state.puzzle;
   const old=hydrate(JSON.stringify(state));
   assert.equal(old.puzzle,'first');assert.equal(old.pond[i],n);assert.equal(old.mode,'pond');
-  assert.equal(fresh().puzzle,'wander');
+  assert.equal(fresh().puzzle,'sparse');
 });
 test('square first places once; number first repeats and switches to a square on unlock',()=>{
   const s=fresh('journey'), p=selection();
@@ -370,4 +370,21 @@ test('a placement door can be the first child and the final jade clue can finish
     s=solveActiveChild(s);
   }
   assert.equal(s.finished,true);
+});
+
+test('fresh journeys pick all four sparse children without changing old saves or the outer board',()=>{
+  const recent=fresh(), old=fresh('wander');
+  assert.deepEqual(boardFor(recent,'garden'),boardFor(old,'garden'));
+  assert.equal(hydrate(JSON.stringify(old)).puzzle,'wander');
+  assert.equal(hydrate(JSON.stringify(recent)).puzzle,'sparse');
+  const counts={pond:23,rain:27,snow:24,geese:25};
+  for(const door of doorsFor(recent)){
+    const {child,seed,cell}=door;
+    const lighter=boardFor(recent,child), previous=boardFor(old,child);
+    assert.deepEqual(lighter.solution,previous.solution);
+    assert.equal(81-lighter.blanks.length,counts[child]);
+    assert.ok(previous.blanks.every(i=>lighter.blanks.includes(i)));
+    assert.ok(given(recent,seed,child));
+    assert.equal(lighter.solution[seed],boardFor(recent,door.parent).solution[cell]);
+  }
 });

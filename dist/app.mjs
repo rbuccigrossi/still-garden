@@ -1,5 +1,5 @@
-import {doorAt,doorReturned,entryDoor,given,valueAt,digitCounts,fresh,hydrate,complete,isGateLocked,returnToGarden,peers} from './puzzles.mjs?v=wander';
-import {selection,tapCell,tapDigit,clearSelection} from './selection.mjs?v=wander';
+import {doorAt,doorReturned,entryDoor,given,valueAt,digitCounts,fresh,hydrate,complete,isGateLocked,isFreeOrder,returnToGarden,peers} from './puzzles.mjs?v=sparse';
+import {selection,tapCell,tapDigit,clearSelection} from './selection.mjs?v=sparse';
 import {enableSound,muteSound,cueForMove,touchTick,normalizeMix,setSoundMix,setSoundScene,playPlacement,setCeremony,ringJourney} from './sound.mjs?v=rain';
 
 const $=id=>document.getElementById(id), board=$('board'), pad=$('keypad');
@@ -165,7 +165,7 @@ function render(){
     const door=doorAt(state,i);
     const returned=door&&doorReturned(state,door);
     const gateway=door?.trigger==='clue'&&!returned;
-    const placementDoor=state.puzzle!=='wander'&&door?.trigger==='placement'&&!locked&&!returned;
+    const placementDoor=!isFreeOrder(state)&&door?.trigger==='placement'&&!locked&&!returned;
     const started=given(state,i)||(door?.trigger==='clue'&&returned);
     const selectedNow=i===selected;
     const n=valueAt(state,i);

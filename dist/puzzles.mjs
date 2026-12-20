@@ -15,17 +15,27 @@ const journey=Object.freeze({
     rain:board('176389245482165379395742816821653794967428531534917682219836457753294168648571923',
       [1,4,5,6,7,11,12,13,14,16,23,24,25,26,30,31,33,36,37,38,39,41,42,43,44,47,49,50,54,55,56,57,64,66,67,68,69,73,74,75,76,79])
 });
-export const sets=Object.freeze({
-  ...earlierSets,
-  journey,
-  wander:Object.freeze({
+const wander=Object.freeze({
     ...journey,
     snow:board('724659831958314672136728459297186543461532798583497216379265184615843927842971365',
       [2,6,8,11,13,16,19,22,24,25,26,29,31,32,33,36,37,39,41,43,44,47,48,49,51,54,55,56,58,61,64,67,69,72,74,78]),
     geese:board('274835619168297345539641728926513874345782196781469253612354987857926431493178562',
       [2,6,8,10,13,14,16,18,19,20,21,22,24,27,28,29,30,35,37,43,45,50,51,52,53,56,58,59,60,61,62,64,66,67,70,72,74,78])
-  })
 });
+
+// A new journey uses sparser children. Keep the old preset for existing saves.
+const withGivens=(base,givens)=>Object.freeze({
+  solution:base.solution,
+  blanks:Object.freeze([...givens].flatMap((digit,i)=>digit==='0'?[i]:[]))
+});
+const sparse=Object.freeze({
+  garden:wander.garden,
+  pond:withGivens(wander.pond,'560000800000070000100082000007100000200540016000000902000250000000090001090007300'),
+  rain:withGivens(wander.rain,'106300005400000309005740000020003004000020000500900080000036400703000008600001903'),
+  snow:withGivens(wander.snow,'700600030000300002006708000090000043001000700580000010000205100600003000040001005'),
+  geese:withGivens(wander.geese,'270000010000200305000000008000013070305080106080460000600000000807006000090000062'),
+});
+export const sets=Object.freeze({...earlierSets,journey,wander,sparse});
 
 // Door IDs survive save/reload; parent cells and matching child givens are authored here.
 const doors=Object.freeze([
@@ -43,7 +53,7 @@ export function boardFor(s,mode=s.mode){return sets[s.puzzle][mode];}
 export function given(s,i,mode=s.mode){
   return doorAt(s,i,mode)?.trigger!=='clue'&&!boardFor(s,mode).blanks.includes(i);
 }
-export function fresh(puzzle='wander'){
+export function fresh(puzzle='sparse'){
   return {v:2,puzzle,mode:'garden',started:false,celebrating:null,finished:false,selected:gate,
     openedDoors:[],returnedDoors:[],...Object.fromEntries(Object.keys(sets[puzzle]).map(id=>[id,{}]))};
 }
@@ -82,7 +92,8 @@ export const complete=(s,mode)=>boardFor(s,mode).blanks.every(i=>s[mode][i]===bo
 function journeyComplete(s){return complete(s,'garden')&&doorsFor(s).every(d=>doorReturned(s,d));}
 // Older playtests retain their tutorial lock. The free-order garden never locks
 // ordinary placements while a jade clue is still hidden.
-export const isGateLocked=s=>s.puzzle!=='wander'&&doorsFor(s).some(
+export const isFreeOrder=s=>s.puzzle==='wander'||s.puzzle==='sparse';
+export const isGateLocked=s=>!isFreeOrder(s)&&doorsFor(s).some(
   d=>d.parent===s.mode&&d.trigger==='clue'&&!doorReturned(s,d)
 );
 function descend(s,d){
