@@ -30,9 +30,11 @@ const fragmentShader = `
     float digit = back || jade == 2. || mistake > 0. ? number : (green > 0. ? 10. : 0.);
     vec3 mineral = texture2D(stone, grain + p * .285).rgb;
     float vein = dot(mineral, vec3(.32,.55,.13)) - .33;
+    // A slight convex crown and uneven glaze break up the rim reflection.
+    N = normalize(N + vec3(local.xy * .074 + vein * .047,0.));
     float edge = max(abs(local.x), abs(local.y));
     float directional = dot(p-.5, vec2(-.62,.78));
-    vec3 ivory = vec3(.946,.925,.903) + .045 * directional + .026 * vein;
+    vec3 ivory = vec3(.934,.912,.893) + .023 * directional + .042 * vein + .014 * (grain.x-.35);
     vec3 nephrite = vec3(.345,.443,.318) + vein * vec3(.97,.95,.89)
                   + .105 * directional + .06 * smoothstep(.36,.49,edge);
     vec3 color = green > 0. ? nephrite : ivory;
@@ -60,9 +62,9 @@ const fragmentShader = `
     float diffuse = max(0.,dot(N,L));
     float glint = pow(max(0.,dot(N,H)),42.);
     float rim = pow(1.-max(N.z,0.),3.);
-    float window = smoothstep(.25,.55,directional+vein*.08);
+    float window = smoothstep(.24,.54,directional+vein*.13+grain.y*.065);
     color *= .64 + .52 * diffuse;
-    color += vec3(1.,.978,.915) * (glint*.55 + rim*.095 + window*(green>0.?.125:.055));
+    color += vec3(1.,.978,.915) * (glint*.50 + rim*.09 + window*(green > 0. ? .14 : .068));
     color += vec3(.104,.077,.043) * max(0.,-N.y);
     color = mix(color,vec3(.71,.70,.59),dim*.32);
     if(highlighted > 0. && edge > .413 && edge < .452)
@@ -126,7 +128,7 @@ export function createTiles(wrap,buttons){
   wrap.append(canvas);
   const scene=new Scene(), camera=new OrthographicCamera(0,1,1,0,.1,5000);
   camera.position.z=2500;
-  const geometry=new RoundedBoxGeometry(1,1,.20,4,.084);
+  const geometry=new RoundedBoxGeometry(1,1,.22,4,.096);
   const loader=new TextureLoader(), motion=matchMedia('(prefers-reduced-motion: reduce)');
   const letters=glyphAtlas(), stone=loader.load('./art/jade.webp',requestDraw);
   const shared={stone:{value:stone},letters:{value:letters},printMap:{value:null}};
@@ -146,6 +148,11 @@ export function createTiles(wrap,buttons){
     return {button,mesh,uniforms,start:null,wrong:null};
   });
   let frame=0,lost=false,currentURL,revision=0;
+  renderer.debug.onShaderError=(gl,program)=>{
+    lost=true;
+    wrap.classList.remove('is-3d');
+    console.error('3D material unavailable',gl.getProgramInfoLog(program));
+  };
   function requestDraw(){
     if(!frame&&!lost)frame=requestAnimationFrame(draw);
   }
@@ -219,7 +226,8 @@ export function createTiles(wrap,buttons){
       if(wrong&&piece.wrong===null)piece.wrong=performance.now();
       if(!wrong){piece.wrong=null;u.mistake.value=0;}
       u.number.value=Number(button.textContent)||0;
-      u.jade.value=pad?2:c.contains('gateway')||(turning&&flip.jade)?1:0;
+      const jadeClue=c.contains('gateway')||(turning&&flip.jade);
+      if(piece.start===null||turning)u.jade.value=pad?2:jadeClue?1:0;
       u.painted.value=filled?1:0;
       u.highlighted.value=+(button.getAttribute('aria-pressed')==='true');
       u.peer.value=+(!filled&&c.contains('peer'));
@@ -228,4 +236,3 @@ export function createTiles(wrap,buttons){
     requestDraw();
   };
 }
-

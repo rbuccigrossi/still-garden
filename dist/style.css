@@ -98,7 +98,7 @@ main::before{
   box-shadow:inset 0 0 0 2px #ffedb8;z-index:2;
 }
 @media (orientation:landscape){
-  main{--board-size:min(calc(var(--height)*.804),calc(var(--width) - 136px))}
+  main{--board-size:min(calc(var(--height)*.804),calc(var(--width) - 4 * clamp(41px,5.6vmin,88px) - 8vmin))}
   main::before{background-image:url('./art/sand-landscape.webp')}
 }
 @media (max-aspect-ratio:1/1) and (min-aspect-ratio:3/5){
@@ -141,8 +141,10 @@ dialog button.primary{background:#365747;color:#fff7e9;border-color:#365747}
   color:#fff5dd;opacity:0;visibility:hidden;pointer-events:none;
   transition:opacity .54s ease,visibility 0s linear .54s;
 }
+.journey-card.visible[data-kind=intro]{transition:none}
 .journey-card.visible{opacity:1;visibility:visible;pointer-events:auto;transition-delay:0s}
 .journey-card.visible.loading-art{opacity:0;transition:none}
+.journey-card.visible[data-kind=art]:not(.art-reveal){transition:none}
 .journey-card.visible.art-reveal{transition:none;animation:reveal-artwork 3s ease-in-out 1.25s both}
 @keyframes reveal-artwork{from{opacity:0}to{opacity:1}}
 .journey-card [hidden]{display:none!important}

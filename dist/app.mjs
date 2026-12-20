@@ -18,10 +18,10 @@ try {
 } catch {state=fresh(initialPuzzle);}
 let sound=false, miss=null, clearMiss=0, toggling=false, card=null;
 const cells=[], digits=[], input=selection();
+const track=n=>n+1+Math.floor(n/3);
 for(let i=0;i<81;i++){
   const b=document.createElement('button');b.type='button';b.className='cell';b.dataset.index=i;
   // Leave a sand seam between groups without stretching the art samples.
-  const track=n=>n+1+Math.floor(n/3);
   b.style.gridArea=track(Math.floor(i/9))+' / '+track(i%9);
   b.style.setProperty('--art-x', (i % 9) * 12.5 + '%');
   b.style.setProperty('--art-y', Math.floor(i / 9) * 12.5 + '%');
@@ -105,15 +105,13 @@ const artworkByScene={
   }
 };
 
+const legacyRatios={pond:1500/1037,rain:1500/976,snow:1500/991,geese:1500/979};
 function setArtwork(scene){
   const authored=fullScenes[scene];
   const art=authored||artworkByScene[scene];
   cardEl.dataset.art=authored?'campaign':scene;
-  if(authored){
-    cardEl.style.setProperty('--print-ratio',String(art.width/art.height));
-    cardEl.style.setProperty('--print-width',String(art.width));
-    cardEl.style.setProperty('--print-height',String(art.height));
-  }else for(const name of ['--print-ratio','--print-width','--print-height'])cardEl.style.removeProperty(name);
+  const ratio=authored?art.width/art.height:legacyRatios[scene]||1;
+  cardEl.style.setProperty('--print-ratio',String(ratio));
   desktopArt.srcset='./art/'+art.desktop;
   picture.src='./art/'+art.standard;
   picture.alt=art.alt;
@@ -155,7 +153,14 @@ function showCard(kind,{ring=true,reveal=false}={}){
   if(artwork){
     // Never start the dissolve with an undecoded or previous level's print.
     cardEl.classList.add('loading-art');
-    picture.decode().catch(()=>{}).then(()=>{
+    picture.decode().catch(async()=>{
+      // A failed high-resolution request can fall back to the board painting.
+      if(version!==cardVersion||picture.naturalWidth)return;
+      desktopArt.removeAttribute('srcset');
+      picture.src=tileURL(state.mode);
+      cardEl.style.setProperty('--print-ratio','1');
+      await picture.decode().catch(()=>{});
+    }).then(()=>{
       if(version!==cardVersion)return;
       cardEl.classList.remove('loading-art');
       if(reveal&&!reduced.matches){
@@ -263,7 +268,7 @@ function render(flip){
     const started=given(state,i)||(door?.trigger==='clue'&&returned);
     const selectedNow=i===selected;
     const n=valueAt(state,i);
-    const active=input.target===i||Boolean(door&&selectedNow&&(gateway||returned));
+    const active=input.target===i||Boolean(door&&selectedNow&&returned);
     const match=choosing&&n===input.digit;
     const wrong=miss?.index===i&&miss.mode===mode;
     // A wrong digit is temporary feedback, not a placement or an art reveal.
@@ -412,6 +417,5 @@ else if(!state.started)showCard('intro');
 // Native buttons are also the playable fallback on devices without WebGL 2.
 import('./tiles.mjs').then(({createTiles})=>{
   updateTiles=createTiles(wrap,[...cells,...digits]);
-  if(updateTiles)render();
+  if(updateTiles)updateTiles(tileURL(state.mode));
 }).catch(error=>console.warn('Using the lightweight garden renderer.',error));
-
