@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {gate,seed,doorsFor,entryDoor,doorReturned,sets,boardFor,given,valueAt,digitCounts,peers,fresh,hydrate,canPlace,select,place,returnToGarden} from './dist/puzzles.mjs';
-import {cueForMove,normalizeMix,setSoundMix,enableSound,muteSound,setSoundScene,playPlacement} from './dist/sound.mjs';
+import {cueForMove,normalizeMix,setSoundMix,enableSound,muteSound,setSoundScene,playPlacement,setCeremony} from './dist/sound.mjs';
 import {selection,tapCell,tapDigit} from './dist/selection.mjs';
 
 const numbers=[1,2,3,4,5,6,7,8,9];
@@ -131,16 +131,17 @@ test('volume settings load independently, allow zero and reject invalid stored d
   assert.doesNotThrow(()=>setSoundMix({ambience:14,effects:0}));
 });
 
-test('recorded ambience is opt-in, stale tracks never start, and placements use the decoded hit',async()=>{
-  const loads=[],starts=[],gains=[];
+test('recorded ambience is opt-in, stale tracks never start, and placement notes progress after long pauses and across scene cards',async()=>{
+  const loads=[],starts=[],gains=[],rates=[],ended=[];
+  let clock;
   const param=()=>({value:0,setTargetAtTime(n){this.value=n;},setValueAtTime(n){this.value=n;},linearRampToValueAtTime(n){this.value=n;},cancelAndHoldAtTime(){}});
   const node=()=>({connect(x){return x;},disconnect(){}});
   const originalFetch=globalThis.fetch;
   globalThis.window={AudioContext:class{
-    constructor(){this.currentTime=1;this.state='running';this.destination=node();}
+    constructor(){clock=this;this.currentTime=1;this.state='running';this.destination=node();}
     async resume(){}
     createGain(){const gain=param();gains.push(gain);return {...node(),gain};}
-    createBufferSource(){return {...node(),start(){starts.push(this.buffer);},stop(){this.onended?.();}};}
+    createBufferSource(){return {...node(),playbackRate:{value:1},start(){starts.push(this.buffer);if(this.buffer==='vibraphone-c5.mp3')rates.push(this.playbackRate.value);},stop(){ended.push(this.buffer);this.onended?.();}};}
     async decodeAudioData(buffer){return buffer;}
   }};
   globalThis.fetch=(url,{signal}={})=>new Promise(resolve=>loads.push({file:url.pathname.split('/').at(-1),signal,resolve}));
@@ -156,13 +157,23 @@ test('recorded ambience is opt-in, stale tracks never start, and placements use 
     const firstPond=loads.find(x=>x.file==='pond-brook.mp3');
     assert.equal(firstWind.signal.aborted,true);
     finish(firstWind);finish(firstPond);
-    loads.filter(x=>x.file.endsWith('.wav')).forEach(finish);
+    loads.filter(x=>['vibraphone-c5.mp3','deep-taiko.mp3'].includes(x.file)).forEach(finish);
     await flush();
     assert.deepEqual(starts,['pond-brook.mp3']);
-    playPlacement(7,'pond');
-    assert.deepEqual(starts,['pond-brook.mp3','nagado-ring-a.wav']);
-    playPlacement(4,'pond');
-    assert.equal(starts.at(-1),'nagado-ring-b.wav');
+    for(const seconds of [.3,.3,2,6,12,.3]){clock.currentTime+=seconds;playPlacement();}
+    assert.deepEqual(rates.map(rate=>Math.round(rate*524.5*100)/100),[466.16,523.25,622.25,783.99,698.46,466.16]);
+    assert.equal(ended.length,0,'rapid placements must not cut off old notes');
+    clock.currentTime+=10;
+    playPlacement();
+    assert.equal(rates.at(-1),523.25/524.5);
+    setCeremony(true);
+    setCeremony(false);
+    playPlacement();
+    assert.equal(rates.at(-1),622.25/524.5);
+    setSoundMix({ambience:70,effects:0});
+    playPlacement();
+    assert.equal(rates.length,8);
+    setSoundMix({ambience:70,effects:75});
     muteSound();
     assert.equal(gains[0].value,0);
     await enableSound('pond');
@@ -170,7 +181,7 @@ test('recorded ambience is opt-in, stale tracks never start, and placements use 
     setSoundScene('garden');
     finish(loads.at(-1));
     await flush();
-    assert.deepEqual(starts,['pond-brook.mp3','nagado-ring-a.wav','nagado-ring-b.wav','garden-wind.mp3']);
+    assert.deepEqual(starts,['pond-brook.mp3',...Array(8).fill('vibraphone-c5.mp3'),'garden-wind.mp3']);
   } finally {
     muteSound();
     globalThis.fetch=originalFetch;
@@ -223,9 +234,9 @@ test('only a finished journey can restore the final artwork or farewell',()=>{
   assert.equal(hydrate(JSON.stringify(finished)).celebrating,null);
 });
 
-test('journey chimes are a single low strike with a long tail and obey the sound controls',async()=>{
+test('quote bell remains a single low strike; completion uses one taiko and obeys the sound controls',async()=>{
   const audio=await import('./dist/sound.mjs?bell-test');
-  const voices=[];
+  const voices=[], samples=[];
   const param=()=>({value:0,setTargetAtTime(){},setValueAtTime(){},exponentialRampToValueAtTime(){}});
   const node=()=>({connect(x){return x;},disconnect(){}});
   const oldWindow=globalThis.window, oldFetch=globalThis.fetch;
@@ -233,13 +244,15 @@ test('journey chimes are a single low strike with a long tail and obey the sound
     constructor(){this.currentTime=1;this.state='running';this.destination=node();}
     async resume(){}
     createGain(){return {...node(),gain:param()};}
+    createBufferSource(){return {...node(),playbackRate:{value:1},start(){samples.push(this.buffer);}};}
+    async decodeAudioData(buffer){return buffer;}
     createOscillator(){
       const voice={...node(),frequency:param(),start(t){this.startTime=t;},stop(t){this.stopTime=t;}};
       voices.push(voice);
       return voice;
     }
   }};
-  globalThis.fetch=async()=>({ok:false});
+  globalThis.fetch=async url=>({ok:true,arrayBuffer:async()=>url.pathname.split('/').at(-1)});
   try{
     audio.ringJourney();
     assert.equal(voices.length,0);
@@ -250,15 +263,20 @@ test('journey chimes are a single low strike with a long tail and obey the sound
     assert.equal(new Set(voices.map(v=>v.startTime)).size,1);
     assert.ok(voices[0].stopTime-voices[0].startTime>5);
     const count=voices.length;
+    await new Promise(resolve=>setImmediate(resolve));
     audio.ringJourney(true);
-    assert.ok(voices[count].frequency.value>voices[0].frequency.value);
+    assert.deepEqual(samples,['deep-taiko.mp3']);
     audio.setSoundMix({ambience:0,effects:0});
     audio.ringJourney();
-    assert.equal(voices.length,count*2);
+    audio.ringJourney(true);
+    assert.equal(voices.length,count);
+    assert.deepEqual(samples,['deep-taiko.mp3']);
     audio.setSoundMix({ambience:0,effects:75});
     audio.muteSound();
     audio.ringJourney();
-    assert.equal(voices.length,count*2);
+    audio.ringJourney(true);
+    assert.equal(voices.length,count);
+    assert.deepEqual(samples,['deep-taiko.mp3']);
   }finally{
     globalThis.fetch=oldFetch;
     if(oldWindow===undefined)delete globalThis.window;

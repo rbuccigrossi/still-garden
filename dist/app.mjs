@@ -2,7 +2,7 @@ import {doorAt,doorReturned,entryDoor,given,valueAt,digitCounts,fresh,hydrate,co
 import {saveProgress,compareAndSave,startingClueMessage} from './progress.mjs?v=82';
 import {fullScenes} from './full-scenes.mjs?v=82';
 import {selection,tapCell,tapDigit,clearSelection} from './selection.mjs?v=82';
-import {enableSound,muteSound,cueForMove,touchTick,normalizeMix,setSoundMix,setSoundScene,playPlacement,setCeremony,ringJourney} from './sound.mjs?v=scene-beds-1';
+import {enableSound,muteSound,cueForMove,touchTick,normalizeMix,setSoundMix,setSoundScene,playPlacement,setCeremony,ringJourney} from './sound.mjs?v=yo-vibes-3';
 
 const $=id=>document.getElementById(id), board=$('board'), pad=$('keypad');
 // Keep the 82-board campaign independent of both short playtests.
@@ -33,6 +33,7 @@ for(let i=1;i<=9;i++){
 }
 const wrap=board.parentElement;
 let updateTiles,traveling=false,paintingReady=false,cardVersion=0;
+let quoteBoardReady=Promise.resolve();
 const notice=$('save-notice');
 function showSaveStatus(outcome){
   const message=outcome==='conflict'
@@ -181,6 +182,18 @@ function showCard(kind,{ring=true,reveal=false}={}){
   }else focus(state.selected);
 }
 
+function enterPuzzleQuote(){
+  showCard('quote');
+  setSoundScene(state.mode);
+  const version=cardVersion;
+  // Keep the old board intact while the quote fades in. Once opaque, prepare
+  // the child underneath it so the first visible child frame is on Continue.
+  const fade=cardEl.getAnimations().find(animation=>animation.transitionProperty==='opacity');
+  quoteBoardReady=(fade ? fade.finished.catch(()=>{}) : Promise.resolve()).then(()=>{
+    if(card==='quote'&&cardVersion===version)render();
+  });
+}
+
 async function begin(withSound){
   if(card!=='intro'||toggling)return;
   toggling=true;
@@ -194,8 +207,11 @@ async function begin(withSound){
 }
 $('begin-journey').addEventListener('click',()=>begin(true));
 $('begin-silent').addEventListener('click',()=>begin(false));
-next.addEventListener('click',()=>{
+next.addEventListener('click',async()=>{
   if(card==='quote'){
+    const version=cardVersion;
+    await quoteBoardReady;
+    if(card!=='quote'||cardVersion!==version)return;
     state.started=true;save();showCard(null);
   }else if(card==='art'&&paintingReady){
     const door=entryDoor(state);
@@ -298,7 +314,7 @@ function pick(i){
   clearTimeout(clearMiss);miss=null;
   const before=selectionStamp(), n=input.digit, move=tapCell(state,input,i);
   apply(move,n,before!==selectionStamp());
-  if(!card)focus(state.selected);
+  if(!card&&!traveling)focus(state.selected);
 }
 function write(n){
   if(card||traveling||isGateLocked(state))return;
@@ -312,7 +328,7 @@ function apply(move,n,changed){
   if(sound){
     const cue=cueForMove(move,changed);
     if(cue==='tap')touchTick();
-    if(cue==='place')playPlacement(n,state.mode);
+    if(cue==='place')playPlacement();
   }
   if(move==='descend'){
     const door=entryDoor(state);
@@ -345,8 +361,7 @@ function apply(move,n,changed){
     }
     setTimeout(()=>{
       traveling=false;
-      showCard('quote');
-      render();
+      enterPuzzleQuote();
     },placed?640:0);
     return;
   }
