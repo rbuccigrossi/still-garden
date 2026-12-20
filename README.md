@@ -1,4 +1,31 @@
-# Still Garden
+# Still Garden 3D
+
+A Sudoku journey through 81 paintings and the garden that connects them.
+
+![A puzzle in progress on porcelain tiles](docs/desktop.webp)
+
+## Play
+
+On Windows with Python 3 installed, double-click **Play Still Garden.cmd**. Keep its window open during play. On other systems, run `python3 tools/play.py`. The launcher opens [the local game](http://127.0.0.1:8230/) and serves only `dist/`. You can also host that folder on any static web server that serves JavaScript modules. Opening the HTML via `file://` will block modules in most browsers.
+
+Each jade blossom holds a hidden clue. Open any one, solve the smaller puzzle, and tap its completed painting to return. The jade turns over to reveal the clue and part of the garden painting. Once you know a number on a white garden tile, place it to enter its puzzle. Every square has a painting.
+
+- Tap or click an empty tile, then choose a digit. Choose a digit first to keep using it, or pick up a number from a painted tile. Select the same digit again to clear it.
+- Use arrow keys to move, **Enter** or **Space** to choose the focused tile, **1–9** to enter a number, and **Escape** to clear a selection. Use **Tab** to reach other controls.
+- A mistake fades away. A correct placement flips the porcelain to show its part of the picture. After the final turn, the complete unnumbered artwork fades in and stays until you continue.
+- Progress stays in the same browser profile and origin. The default game and `?journey=full` use the existing full campaign save. The old five-board and pacing playtests are at `?playtest=short` and `?playtest=pace`, each with its original save key.
+
+[Phone view](docs/portrait.webp) · [Completed print](docs/painting.webp) · [Art and sound credits](dist/credits.html)
+
+## Rendering and tests
+
+Three.js r180 and its [MIT license](dist/vendor/three/LICENSE) are included so play requires no CDN or build step. The rounded box add-on imports the local module. Each WebGL 2 mesh aligns with a native button. The renderer redraws on changes and during animations. Without WebGL 2 the same buttons show CSS surfaces and the same puzzle art. Reduced motion skips the turn and dissolve. See [the garden material notes](docs/materials.md) for the texture sources.
+
+Run `node --test test.mjs full.test.mjs` using a modern Node.js release. For browser coverage, install Playwright and Chromium in your development environment, then run `node tools/check-browser.cjs`. Set `BROWSER_CHANNEL=msedge` to use Edge, `GARDEN_FULL=1` to play every board with reduced motion after the animated tests, and optionally `GARDEN_SHOTS` to a directory for screenshots. Tests use an isolated profile and a local server.
+
+## Earlier development notes
+
+The entries below document previous playtests in chronological order. The 3D version above supersedes their launch instructions and layout details.
 
 An owner-private, web-first playtest for a meditative Sudoku journey. This slice has two boards, not the planned 82: touch the first garden stone, complete the child board containing the same 5, and return to the same square with that 5 revealed. Complete the parent at leisure. There is no account state or timer; this browser keeps progress locally. Sound is optional and starts after a user gesture. Audio is an original synthesized pluck/water sketch, not a recording of a Japanese traditional instrument. Reflections and responsive SVG art are original placeholders.
 
